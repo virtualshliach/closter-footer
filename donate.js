@@ -192,7 +192,7 @@
       '#cldn .thanks .big{width:66px;height:66px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:32px}',
       '#cldn .spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(0,0,0,.15);border-top-color:#1d1a15;border-radius:50%;animation:cldnSp .8s linear infinite;vertical-align:-3px;margin-right:8px}',
       '@keyframes cldnSp{to{transform:rotate(360deg)}}',
-      '#cldn .demo{position:absolute;top:4px;right:12px;background:#1d1a15;color:#ffb400;font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.08em;z-index:3}',
+      '#cldn .demo{position:absolute;top:-22px;right:12px;background:#1d1a15;color:#ffb400;font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.08em;z-index:3}',
       /* phones and small windows: one screen per step, no side photo */
       '@media (max-width:820px){#cldn{padding:0;background:#fff!important}#cldn:before{display:none}',
       '#cldn .card{grid-template-columns:1fr;border-radius:0;box-shadow:none}#cldn .side{display:none}',
@@ -305,7 +305,10 @@
   function phone() { return (document.documentElement.clientWidth || window.innerWidth) <= 820; }
   function fit() {
     var vh = window.innerHeight, top = UI.root.getBoundingClientRect().top + window.pageYOffset, h;
-    if (phone()) { h = vh; UI.align = true; }
+    if (phone()) {
+      var left = vh - top;                     /* below the site header, if a whole step fits there */
+      if (left >= 560) { h = left; UI.align = false; } else { h = vh; UI.align = true; }
+    }
     else {
       var room = vh - top - 32;               /* the card below the site header, with nothing to scroll */
       if (room >= MIN_DESKTOP) { h = Math.min(room, 860); UI.align = false; }
