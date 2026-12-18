@@ -97,111 +97,124 @@
   function dedLabel(k) { for (var i = 0; i < CFG.DEDS.length; i++) if (CFG.DEDS[i][0] === k) return CFG.DEDS[i][1]; return ''; }
 
   /* ---------- styles ---------- */
+  /* Fits the screen: on a computer the whole card fits the window (no scrolling); on a phone each step is one
+     screen, with Back / Continue pinned at the bottom and the field being typed in kept above the keyboard. */
   function css() {
     var c = [
-      '#cldn{--gold:#ffb400;--gold2:#f2a900;--ink:#26221d;--mute:#6b6459;--line:#e7e1d6;--soft:#faf7f1;--ok:#1f7a4d;--bad:#b3261e;',
-      'font-family:Muli,"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);position:relative;padding:48px 16px 64px;',
+      '#cldn{--gold:#ffb400;--gold2:#f2a900;--ink:#26221d;--mute:#6b6459;--line:#e7e1d6;--soft:#faf7f1;--bad:#b3261e;--h:720px;',
+      'font-family:Muli,"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);position:relative;padding:16px;',
       'background:#2b2620 center/cover no-repeat;box-sizing:border-box;width:100%;clear:both}',
       '#cldn *{box-sizing:border-box}',
       '#cldn:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,24,19,.55),rgba(28,24,19,.72))}',
-      '#cldn .card{position:relative;max-width:1040px;margin:0 auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.35);display:grid;grid-template-columns:38% 62%;overflow:hidden}',
-      '#cldn .side{background:center/cover no-repeat;min-height:100%;position:relative}',
+      '#cldn .card{position:relative;max-width:1040px;height:var(--h);margin:0 auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.35);display:grid;grid-template-columns:36% 64%;overflow:hidden}',
+      '#cldn .side{background:center/cover no-repeat;position:relative}',
       '#cldn .side:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.6))}',
-      '#cldn .side p{position:absolute;left:28px;right:28px;bottom:26px;margin:0;color:#fff;font-size:17px;line-height:1.45;font-weight:600;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,.4)}',
-      '#cldn .main{padding:34px 40px 36px}',
-      '#cldn h2{font-size:28px;line-height:1.2;margin:0 0 6px;font-weight:800;color:var(--ink);letter-spacing:-.01em}',
-      '#cldn .lede{margin:0 0 22px;color:var(--mute);font-size:15px;line-height:1.55}',
+      '#cldn .side p{position:absolute;left:26px;right:26px;bottom:24px;margin:0;color:#fff;font-size:17px;line-height:1.45;font-weight:600;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,.4)}',
+      '#cldn .main{display:flex;flex-direction:column;min-height:0;height:100%;padding:24px 34px 20px}',
+      '#cldn h2,#cldn h3,#cldn h4{font-family:inherit;color:var(--ink)}',
+      '#cldn h2{font-size:24px;line-height:1.2;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}',
+      '#cldn .lede{margin:0 0 10px;color:var(--mute);font-size:14px;line-height:1.5}',
+      '#cldn .main.later .lede{display:none}',
       /* progress */
-      '#cldn .prog{display:flex;gap:6px;margin:0 0 26px;padding:0;list-style:none}',
-      '#cldn .prog li{flex:1;font-size:12px;font-weight:700;color:#a49c8f;text-transform:uppercase;letter-spacing:.06em}',
-      '#cldn .prog li:before{content:"";display:block;height:5px;border-radius:5px;background:var(--line);margin-bottom:8px;transition:background .3s}',
+      '#cldn .prog{display:flex;gap:5px;margin:10px 0 14px;padding:0;list-style:none}',
+      '#cldn .prog li{flex:1;font-size:11px;font-weight:700;color:#a49c8f;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}',
+      '#cldn .prog li:before{content:"";display:block;height:5px;border-radius:5px;background:var(--line);margin-bottom:6px;transition:background .3s}',
       '#cldn .prog li.on{color:var(--ink)}#cldn .prog li.on:before,#cldn .prog li.done:before{background:var(--gold)}#cldn .prog li.done{color:var(--mute)}',
-      '#cldn .step{display:none;animation:cldnIn .35s ease}#cldn .step.on{display:block}',
-      '@keyframes cldnIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
-      '#cldn h2,#cldn h3,#cldn h4{font-family:inherit;color:var(--ink)}#cldn h3{font-size:20px;margin:0 0 16px;font-weight:800;outline:none}',
-      '#cldn .lbl{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:18px 0 8px}',
-      '#cldn .lbl small{font-weight:600;color:var(--mute)}',
+      '#cldn .count{display:none;font-size:12px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}',
+      /* each step: a body that fills the card, the buttons at the bottom */
+      '#cldn .steps{flex:1;min-height:0;display:flex;flex-direction:column}',
+      '#cldn .step{display:none;flex:1;min-height:0;flex-direction:column}#cldn .step.on{display:flex;animation:cldnIn .3s ease}',
+      '#cldn .body{flex:1;min-height:0;overflow:auto;padding:2px 2px 8px;margin:0 -2px;scroll-padding:24px}',
+      '@keyframes cldnIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+      '#cldn h3{font-size:19px;margin:0 0 12px;font-weight:800;outline:none}',
+      '#cldn .lbl{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:14px 0 7px}',
       /* toggle */
-      '#cldn .tog{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}',
-      '#cldn .tog button{border:0;background:transparent;border-radius:999px;padding:10px 22px;font:inherit;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}',
+      '#cldn .tog{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;max-width:320px}',
+      '#cldn .tog button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 18px;font:inherit;font-weight:700;font-size:15px;color:var(--mute);cursor:pointer}',
       '#cldn .tog button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}',
-      '#cldn .hint{font-size:13px;color:var(--mute);margin:8px 0 0}',
+      '#cldn .hint{font-size:13px;color:var(--mute);margin:7px 0 0;line-height:1.45}',
       /* amounts */
       '#cldn .amts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}',
-      '#cldn .amts button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:15px 8px;font:inherit;font-size:18px;font-weight:800;color:var(--ink);cursor:pointer;transition:all .15s}',
+      '#cldn .amts button{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:15px 6px;font:inherit;font-size:18px;font-weight:800;color:var(--ink);cursor:pointer;transition:all .15s}',
+      '#cldn .amts button small{font-size:12px;font-weight:700;opacity:.65}',
       '#cldn .amts button:hover{border-color:var(--gold)}',
       '#cldn .amts button.on{background:var(--gold);border-color:var(--gold);box-shadow:0 6px 16px rgba(255,180,0,.35)}',
       '#cldn .other{position:relative;margin-top:10px}',
       '#cldn .other span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--mute)}',
       '#cldn .other input{padding-left:32px!important;font-weight:700}',
       /* inputs */
-      '#cldn input[type=text],#cldn input[type=email],#cldn input[type=tel],#cldn input[type=number],#cldn select,#cldn textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;font:inherit;font-size:16px;color:var(--ink);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;margin:0;height:auto;box-shadow:none}',
+      '#cldn input[type=text],#cldn input[type=email],#cldn input[type=tel],#cldn select,#cldn textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;color:var(--ink);background:#fff;outline:none;transition:border-color .15s,box-shadow .15s;margin:0;height:auto;box-shadow:none}',
       '#cldn input:focus,#cldn select:focus,#cldn textarea:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,180,0,.18)}',
-      '#cldn .bad input,#cldn input.bad,#cldn select.bad{border-color:var(--bad)}',
-      '#cldn textarea{min-height:84px;resize:vertical}',
+      '#cldn .bad input,#cldn input.bad{border-color:var(--bad)}',
+      '#cldn textarea{min-height:64px;resize:vertical}',
       '#cldn .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
       '#cldn .row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}',
-      '#cldn .f{margin-top:12px}#cldn .f label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}',
+      '#cldn .f{margin-top:11px}#cldn .f label{display:block;font-size:13px;font-weight:700;margin:0 0 5px}',
       '#cldn .f label i{font-style:normal;color:var(--mute);font-weight:600}',
-      '#cldn .err{color:var(--bad);font-size:13px;font-weight:600;margin:6px 0 0;min-height:0}',
+      '#cldn .err{color:var(--bad);font-size:13px;font-weight:600;margin:5px 0 0}#cldn .err:empty{display:none}',
       /* chips */
       '#cldn .chips{display:flex;flex-wrap:wrap;gap:8px}',
-      '#cldn .chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 15px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}',
+      '#cldn .chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}',
       '#cldn .chips button.on{border-color:var(--ink);background:var(--ink);color:#fff}',
-      '#cldn .check{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size:15px;cursor:pointer;line-height:1.4}',
+      '#cldn .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:15px;cursor:pointer;line-height:1.4}',
       '#cldn .check input{width:20px;height:20px;margin:1px 0 0;accent-color:#d89a00;flex:none}',
-      '#cldn .box{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}',
+      '#cldn .box{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;margin-top:10px}',
+      '#cldn .box .f:first-of-type{margin-top:10px}',
       /* buttons */
-      '#cldn .nav{display:flex;gap:12px;align-items:center;margin-top:28px}',
-      '#cldn .btn{border:0;border-radius:14px;background:var(--gold);color:#1d1a15;font:inherit;font-weight:800;font-size:17px;padding:16px 26px;cursor:pointer;flex:1;transition:transform .1s,background .15s;box-shadow:0 8px 20px rgba(255,180,0,.35)}',
+      '#cldn .nav{display:flex;gap:12px;align-items:center;padding-top:12px;border-top:1px solid #f1ece3;background:#fff}',
+      '#cldn .btn{border:0;border-radius:14px;background:var(--gold);color:#1d1a15;font:inherit;font-weight:800;font-size:17px;padding:15px 24px;cursor:pointer;flex:1;transition:transform .1s,background .15s;box-shadow:0 8px 20px rgba(255,180,0,.35)}',
       '#cldn .btn:hover{background:var(--gold2)}#cldn .btn:active{transform:scale(.99)}',
       '#cldn .btn[disabled]{opacity:.55;cursor:default;box-shadow:none}',
       '#cldn .back{border:0;background:none;font:inherit;font-weight:700;color:var(--mute);cursor:pointer;padding:12px 6px}',
       '#cldn .link{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:#9a6c00;cursor:pointer;padding:0;text-decoration:underline}',
       /* payment methods */
-      '#cldn .pms{display:grid;grid-template-columns:1fr 1fr;gap:10px}',
-      '#cldn .pm{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:#fff;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:74px}',
-      '#cldn .pm b{font-size:15px}#cldn .pm span{font-size:12.5px;color:var(--mute);line-height:1.35}',
+      '#cldn .pms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}',
+      '#cldn .pm{border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;background:#fff;text-align:center;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;justify-content:center}',
+      '#cldn .pm b{font-size:14.5px}#cldn .pm span{font-size:11.5px;color:var(--mute);line-height:1.3}',
       '#cldn .pm.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,180,0,.25);background:#fffcf3}',
       '#cldn .pm[disabled]{opacity:.45;cursor:default}',
-      '#cldn .stripe{margin-top:16px;min-height:60px}',
+      '#cldn .stripe{margin-top:12px}',
       /* review */
       '#cldn .rv{border:1px solid var(--line);border-radius:16px;overflow:hidden}',
-      '#cldn .rv section{padding:14px 16px;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:flex-start}',
+      '#cldn .rv section{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:flex-start}',
       '#cldn .rv section:first-child{border-top:0}',
-      '#cldn .rv h4{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:800}',
-      '#cldn .rv p{margin:0;font-size:15px;line-height:1.5}',
-      '#cldn .total{display:flex;justify-content:space-between;align-items:baseline;background:var(--soft);padding:16px;font-weight:800;font-size:18px}',
+      '#cldn .rv h4{margin:0 0 2px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:800}',
+      '#cldn .rv p{margin:0;font-size:14.5px;line-height:1.45}',
+      '#cldn .total{display:flex;justify-content:space-between;align-items:baseline;background:var(--soft);padding:12px 14px;font-weight:800;font-size:18px}',
       '#cldn .total small{display:block;font-size:12.5px;color:var(--mute);font-weight:600}',
-      '#cldn .pp{margin-top:16px;min-height:50px}',
-      '#cldn .alert{border-radius:14px;padding:14px 16px;margin-top:16px;font-size:14.5px;line-height:1.5}',
+      '#cldn .pp{margin-top:12px}',
+      '#cldn .alert{border-radius:14px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.5}',
       '#cldn .alert.bad{background:#fdecea;color:#7a1712;border:1px solid #f5c2bd}',
       '#cldn .alert.info{background:#fff8e6;border:1px solid #f6dc9a;color:#5c4400}',
       '#cldn .alert b{display:block;margin-bottom:2px}',
-      '#cldn .secure{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12.5px;color:var(--mute);margin-top:14px}',
-      '#cldn .thanks{text-align:center;padding:10px 0}',
+      '#cldn .secure{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;color:var(--mute);margin:10px 0 0}',
+      '#cldn .thanks{text-align:center;padding:30px 0 10px;margin:auto 0}',
       '#cldn .thanks .big{width:66px;height:66px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:32px}',
       '#cldn .spin{display:inline-block;width:18px;height:18px;border:3px solid rgba(0,0,0,.15);border-top-color:#1d1a15;border-radius:50%;animation:cldnSp .8s linear infinite;vertical-align:-3px;margin-right:8px}',
       '@keyframes cldnSp{to{transform:rotate(360deg)}}',
-      '#cldn .demo{position:absolute;top:12px;right:16px;background:#1d1a15;color:#ffb400;font-size:11px;font-weight:800;padding:4px 10px;border-radius:99px;letter-spacing:.08em;z-index:2}',
-      /* phones */
-      '@media (max-width:820px){#cldn{padding:0 0 40px;background:#f4f0e8!important}#cldn:before{display:none}',
-      '#cldn .card{grid-template-columns:1fr;border-radius:0;box-shadow:none}',
-      '#cldn .side{min-height:170px}#cldn .side p{font-size:15px;left:20px;right:20px;bottom:16px}',
-      '#cldn .main{padding:24px 18px 28px}#cldn h2{font-size:24px}',
-      '#cldn .prog li{font-size:0}#cldn .prog li.on{font-size:11px}',
-      '#cldn .amts button{font-size:17px;padding:14px 4px}',
-      '#cldn .row,#cldn .row3{grid-template-columns:1fr}#cldn .pms{grid-template-columns:1fr}',
-      '#cldn .nav{position:sticky;bottom:0;background:#fff;padding:12px 0 6px;margin-top:20px}}',
+      '#cldn .demo{position:absolute;top:4px;right:12px;background:#1d1a15;color:#ffb400;font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px;letter-spacing:.08em;z-index:3}',
+      /* phones and small windows: one screen per step, no side photo */
+      '@media (max-width:820px){#cldn{padding:0;background:#fff!important}#cldn:before{display:none}',
+      '#cldn .card{grid-template-columns:1fr;border-radius:0;box-shadow:none}#cldn .side{display:none}',
+      '#cldn .main{padding:16px 18px 12px}#cldn h2{font-size:21px}#cldn .main.later h2{display:none}',
+      '#cldn .prog{margin:8px 0 10px}#cldn .prog li{font-size:0}#cldn .count{display:block}',
+      '#cldn .amts{gap:8px}#cldn .amts button{font-size:17px;padding:13px 4px}',
+      '#cldn .row3{grid-template-columns:1fr 1fr}#cldn .row3>:first-child{grid-column:1/-1}',
+      '#cldn .pms{grid-template-columns:1fr 1fr}#cldn .pm{text-align:left;padding:11px 12px}',
+      '#cldn .nav{padding:10px 0 max(6px,env(safe-area-inset-bottom))}#cldn .btn{padding:15px 18px}}',
+      '@media (max-width:380px){#cldn .row{grid-template-columns:1fr}}',
       /* the page around it */
-      'body.cldn-on .article-header,body.cldn-on .co_body.article-body>p:first-child{display:none!important}',
-      'body.cldn-on #co_content_container{width:100%!important;max-width:none!important;padding:0!important}'
+      'body.cldn-on .article-header{display:none!important}'
     ].join('\n');
     var s = el('style');
     s.id = 'cldn-css';
     s.textContent = c;
     document.head.appendChild(s);
   }
+
+  /* steps */
+  var S = { AMOUNT: 1, PURPOSE: 2, YOU: 3, ADDRESS: 4, PAY: 5, REVIEW: 6, THANKS: 7 };
+  var LABELS = ['Amount', 'Purpose', 'You', 'Address', 'Payment', 'Review'];
 
   /* ---------- state ---------- */
   var st = {
@@ -264,11 +277,13 @@
     add(main, el('h2', null, 'Please donate to Chabad today!'),
       el('p', 'lede', 'Your donation will allow us to continue spreading the light and joy of Judaism throughout our community. Thank you for partnering with us.'));
     var prog = el('ol', 'prog');
-    ['Gift', 'Details', 'Payment', 'Review'].forEach(function (t) { add(prog, el('li', null, t)); });
-    UI.prog = prog;
-    add(main, prog);
-    UI.steps = [null, stepGift(), stepDetails(), stepPayment(), stepReview(), stepThanks()];
-    for (var i = 1; i < UI.steps.length; i++) add(main, UI.steps[i]);
+    LABELS.forEach(function (t) { add(prog, el('li', null, t)); });
+    UI.prog = prog; UI.count = el('p', 'count');
+    add(main, prog, UI.count);
+    var steps = el('div', 'steps');
+    UI.steps = [null, stepAmount(), stepPurpose(), stepYou(), stepAddress(), stepPayment(), stepReview(), stepThanks()];
+    for (var i = 1; i < UI.steps.length; i++) add(steps, UI.steps[i]);
+    add(main, steps);
     add(card, side, main);
     add(root, card);
     UI.root = root; UI.main = main;
@@ -277,9 +292,67 @@
     while (anchor.parentElement && anchor.parentElement !== document.body && anchor.parentElement.getBoundingClientRect().width < vw - 2) anchor = anchor.parentElement;
     anchor.parentNode.insertBefore(root, anchor);
     host.style.display = 'none';
-    go(1, true);
+    fit();
+    window.addEventListener('resize', fit);
+    keyboardHelp();
+    go(S.AMOUNT, true);
     if (CFG.API) api({ action: 'config' }).then(function (r) { st.cfg = r && r.ok ? r : null; }, function () {});
     resumeRedirect();
+  }
+
+  /* ---------- fitting the screen ---------- */
+  var MIN_DESKTOP = 640;
+  function phone() { return (document.documentElement.clientWidth || window.innerWidth) <= 820; }
+  function fit() {
+    var vh = window.innerHeight, top = UI.root.getBoundingClientRect().top + window.pageYOffset, h;
+    if (phone()) { h = vh; UI.align = true; }
+    else {
+      var room = vh - top - 32;               /* the card below the site header, with nothing to scroll */
+      if (room >= MIN_DESKTOP) { h = Math.min(room, 860); UI.align = false; }
+      else { h = Math.min(vh - 32, 860); UI.align = true; }   /* short window: the page moves the card into full view */
+    }
+    UI.root.style.setProperty('--h', Math.max(h, 420) + 'px');
+  }
+  /* bring the whole card into view (only when the window is too short to show it under the site header) */
+  function align(smooth) {
+    if (!UI.align) return;
+    var top = UI.root.getBoundingClientRect().top + window.pageYOffset;
+    if (Math.abs(window.pageYOffset - top) < 4) return;
+    window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+  }
+  /* phones: keep the field being typed in above the keyboard; Enter goes to the next field */
+  function keyboardHelp() {
+    var root = UI.root;
+    root.addEventListener('focusin', function (e) {
+      var t = e.target;
+      align(false);
+      if (!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      setTimeout(function () { show(t); }, 280);
+    });
+    root.addEventListener('pointerdown', function () { align(true); }, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () {
+      var a = document.activeElement;
+      if (a && root.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) show(a);
+    });
+    root.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (e.key !== 'Enter' || t.tagName !== 'INPUT' || t.type === 'checkbox') return;
+      e.preventDefault();
+      var body = t.closest('.step'), list = [].slice.call(body.querySelectorAll('input[type=text],input[type=email],input[type=tel],select'))
+        .filter(function (x) { return x.offsetParent; });
+      var i = list.indexOf(t);
+      if (i > -1 && i < list.length - 1) list[i + 1].focus();
+      else { var n = body.querySelector('.nav .btn'); if (n) n.click(); }
+    });
+  }
+  function show(t) {
+    var body = t.closest('.body');
+    if (!body) return;
+    var vv = window.visualViewport, visible = vv ? vv.height : window.innerHeight;
+    var r = t.getBoundingClientRect(), br = body.getBoundingClientRect();
+    var bottomLimit = Math.min(br.bottom, (vv ? vv.offsetTop : 0) + visible) - 16;
+    if (r.bottom > bottomLimit) body.scrollTop += r.bottom - bottomLimit + 8;
+    else if (r.top < br.top + 8) body.scrollTop -= br.top + 8 - r.top;
   }
 
   function go(n, quiet) {
@@ -287,18 +360,27 @@
     for (var i = 1; i < UI.steps.length; i++) UI.steps[i].className = 'step' + (i === n ? ' on' : '');
     var lis = UI.prog.children;
     for (var j = 0; j < lis.length; j++) lis[j].className = j + 1 === n ? 'on' : j + 1 < n ? 'done' : '';
-    UI.prog.style.display = n === 5 ? 'none' : '';
-    if (n === 3) enterPayment();
-    if (n === 4) enterReview();
+    UI.prog.style.display = n === S.THANKS ? 'none' : '';
+    UI.count.textContent = n < S.THANKS ? 'Step ' + n + ' of ' + LABELS.length + ' \u00b7 ' + LABELS[n - 1] : '';
+    UI.main.className = 'main' + (n > 1 ? ' later' : '');
+    var b = UI.steps[n].querySelector('.body'); if (b) b.scrollTop = 0;
+    if (n === S.PAY) enterPayment();
+    if (n === S.REVIEW) enterReview();
     if (!quiet) {
-      var top = UI.root.getBoundingClientRect().top + window.pageYOffset - 10;
-      if (window.pageYOffset > top || window.innerWidth < 820) window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      align(true);
       var h = UI.steps[n].querySelector('h3'); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} }
     }
   }
+  function mkStep(title) {
+    var s = el('div', 'step'), b = el('div', 'body');
+    if (title) add(b, el('h3', null, title));
+    add(s, b);
+    s.body = b;
+    return s;
+  }
   function navRow(backTo, label, onNext) {
     var nav = el('div', 'nav');
-    if (backTo) { var b = el('button', 'back', '\u2190 Back'); b.type = 'button'; b.onclick = function () { go(backTo); }; add(nav, b); }
+    if (backTo) { var b = el('button', 'back', '\u2190 Back'); b.type = 'button'; b.onclick = function () { if (!st.busy) go(backTo); }; add(nav, b); }
     var n = el('button', 'btn', label); n.type = 'button'; n.onclick = onNext;
     add(nav, n);
     return { nav: nav, next: n };
@@ -309,43 +391,46 @@
     var l = el('label'); l.textContent = label; if (opt.optional) add(l, el('i', null, ' (optional)'));
     var id = 'cldn-' + key; l.htmlFor = id;
     var i = el(type === 'textarea' ? 'textarea' : 'input');
-    if (type !== 'textarea') i.type = type;
+    if (type !== 'textarea') { i.type = type; i.setAttribute('enterkeyhint', opt.last ? 'done' : 'next'); }
     i.id = id; i.value = st[key] || '';
     if (opt.ac) i.autocomplete = opt.ac;
     if (opt.max) i.maxLength = opt.max;
     if (opt.mode) i.inputMode = opt.mode;
-    i.oninput = function () { st[key] = i.value; w.className = 'f'; };
+    if (opt.ph) i.placeholder = opt.ph;
+    i.oninput = function () { st[key] = i.value; w.className = 'f'; e.textContent = ''; };
     var e = el('p', 'err');
     add(w, l, i, e);
     w.input = i; w.errEl = e;
     return w;
   }
+  function need(F, k, msg, ok) {
+    var v = (st[k] || '').trim();
+    if (!v || (ok && !ok(v))) { F[k].className = 'f bad'; F[k].errEl.textContent = msg; return F[k]; }
+    F[k].className = 'f'; F[k].errEl.textContent = ''; return null;
+  }
 
-  /* ---- step 1: gift ---- */
-  function stepGift() {
-    var s = el('div', 'step');
-    add(s, el('h3', null, 'Your gift'));
-    var tog = el('div', 'tog'); tog.setAttribute('role', 'group');
+  /* ---- step 1: amount ---- */
+  function stepAmount() {
+    var s = mkStep('How much would you like to give?'), b = s.body;
+    var tog = el('div', 'tog'); tog.setAttribute('role', 'group'); tog.setAttribute('aria-label', 'How often');
     var bO = el('button', 'on', 'One-time'), bM = el('button', null, 'Monthly');
     bO.type = bM.type = 'button';
     add(tog, bO, bM);
     var hint = el('p', 'hint', 'A monthly gift helps us plan for the future. You can stop it any time.');
     hint.style.display = 'none';
-    add(s, tog, hint);
-    add(s, el('span', 'lbl', 'Choose an amount'));
-    var amts = el('div', 'amts');
+    add(b, tog, hint);
+    var amts = el('div', 'amts'); amts.style.marginTop = '14px';
     var other = el('div', 'other'), oi = el('input');
-    oi.type = 'text'; oi.inputMode = 'decimal'; oi.placeholder = 'Other amount'; oi.setAttribute('aria-label', 'Other amount');
+    oi.type = 'text'; oi.inputMode = 'decimal'; oi.placeholder = 'Other amount'; oi.setAttribute('aria-label', 'Other amount'); oi.setAttribute('enterkeyhint', 'next');
     add(other, el('span', null, '$'), oi);
-    var yearly = el('p', 'hint');
+    var yearly = el('p', 'hint'), amtErr = el('p', 'err');
     function drawAmts() {
       amts.innerHTML = '';
       (st.monthly ? CFG.MONTHLY_AMOUNTS : CFG.AMOUNTS).forEach(function (a) {
-        var b = el('button', st.amount === a && !oi.value ? 'on' : '', money(a) + (st.monthly ? '' : ''));
-        b.type = 'button';
-        if (st.monthly) add(b, el('small', null, '/mo')).lastChild.style.cssText = 'font-size:12px;font-weight:700;color:inherit;opacity:.7';
-        b.onclick = function () { st.amount = a; oi.value = ''; drawAmts(); amtErr.textContent = ''; };
-        add(amts, b);
+        var x = el('button', st.amount === a && !oi.value ? 'on' : '', money(a)); x.type = 'button';
+        if (st.monthly) add(x, el('small', null, '/mo'));
+        x.onclick = function () { st.amount = a; oi.value = ''; drawAmts(); amtErr.textContent = ''; };
+        add(amts, x);
       });
       yearly.textContent = st.monthly && st.amount > 0 ? money(st.amount) + ' a month = ' + money(st.amount * 12) + ' a year of impact' : '';
     }
@@ -364,18 +449,25 @@
     bO.onclick = function () { setMonthly(false); };
     bM.onclick = function () { setMonthly(true); };
     drawAmts();
-    var amtErr = el('p', 'err');
-    add(s, amts, other, yearly, amtErr);
+    add(b, amts, other, yearly, amtErr);
+    add(s, navRow(0, 'Continue', function () {
+      if (!(st.amount >= 1)) { amtErr.textContent = 'Please choose or enter an amount.'; return; }
+      if (st.amount > CFG.MAX) { amtErr.textContent = 'For gifts over ' + money(CFG.MAX) + ', please call us at 201-937-6562.'; return; }
+      go(S.PURPOSE);
+    }).nav);
+    return s;
+  }
 
-    add(s, el('span', 'lbl', 'Apply my gift to'));
+  /* ---- step 2: what it's for, dedication ---- */
+  function stepPurpose() {
+    var s = mkStep('What is your gift for?'), b = s.body;
     var chips = el('div', 'chips');
     CFG.FUNDS.forEach(function (f) {
-      var b = el('button', f === st.fund ? 'on' : '', fundLabel(f)); b.type = 'button';
-      b.onclick = function () { st.fund = f; [].forEach.call(chips.children, function (c) { c.className = c === b ? 'on' : ''; }); };
-      add(chips, b);
+      var x = el('button', f === st.fund ? 'on' : '', fundLabel(f)); x.type = 'button';
+      x.onclick = function () { st.fund = f; [].forEach.call(chips.children, function (c) { c.className = c === x ? 'on' : ''; }); };
+      add(chips, x);
     });
-    add(s, chips);
-
+    add(b, chips);
     var dl = el('label', 'check'), dc = el('input'); dc.type = 'checkbox';
     add(dl, dc, el('span', null, 'Dedicate this gift (in honor, in memory, or another dedication)'));
     var dbox = el('div', 'box'); dbox.style.display = 'none';
@@ -388,105 +480,107 @@
       nameF.input.placeholder = k === 'other' ? 'e.g. In celebration of our anniversary' : 'Name';
     }
     CFG.DEDS.forEach(function (d) {
-      var b = el('button', null, d[1]); b.type = 'button'; b.setAttribute('data-k', d[0]);
-      b.onclick = function () { dedPick(d[0]); };
-      add(dchips, b);
+      var x = el('button', null, d[1]); x.type = 'button'; x.setAttribute('data-k', d[0]);
+      x.onclick = function () { dedPick(d[0]); nameF.input.focus(); };
+      add(dchips, x);
     });
     add(dbox, dchips, nameF, field('A message to go with it', 'textarea', 'dedMsg', { optional: true, max: 300 }));
     dedPick('honor');
     dc.onchange = function () { st.ded = dc.checked; dbox.style.display = dc.checked ? '' : 'none'; };
-    add(s, dl, dbox);
-
-    var nr = navRow(0, 'Continue', function () {
-      if (!(st.amount >= 1)) { amtErr.textContent = 'Please choose or enter an amount.'; return; }
-      if (st.amount > CFG.MAX) { amtErr.textContent = 'For gifts over ' + money(CFG.MAX) + ', please call us at 201-937-6562.'; return; }
+    add(b, dl, dbox);
+    add(s, navRow(S.AMOUNT, 'Continue', function () {
       if (st.ded && !st.dedName.trim()) { nameF.className = 'f bad'; nameF.errEl.textContent = 'Please enter the name or dedication.'; nameF.input.focus(); return; }
-      go(2);
-    });
-    add(s, nr.nav);
+      go(S.YOU);
+    }).nav);
     return s;
   }
 
-  /* ---- step 2: details ---- */
-  function stepDetails() {
-    var s = el('div', 'step');
-    add(s, el('h3', null, 'Your details'));
+  /* ---- step 3: about you ---- */
+  function stepYou() {
+    var s = mkStep('About you'), b = s.body;
     var F = {
       first: field('First name', 'text', 'first', { ac: 'given-name', max: 60 }),
       last: field('Last name', 'text', 'last', { ac: 'family-name', max: 60 }),
-      email: field('Email', 'email', 'email', { ac: 'email', max: 120 }),
-      phone: field('Phone', 'tel', 'phone', { ac: 'tel', optional: true, max: 30 }),
-      line1: field('Street address', 'text', 'line1', { ac: 'address-line1', max: 120 }),
-      city: field('City', 'text', 'city', { ac: 'address-level2', max: 60 }),
-      state: field('State', 'text', 'state', { ac: 'address-level1', max: 40 }),
-      zip: field('ZIP', 'text', 'zip', { ac: 'postal-code', max: 12 })
+      email: field('Email', 'email', 'email', { ac: 'email', max: 120, ph: 'Your receipt goes here' }),
+      phone: field('Phone', 'tel', 'phone', { ac: 'tel', optional: true, max: 30, last: true })
     };
-    add(s, add(el('div', 'row'), F.first, F.last), add(el('div', 'row'), F.email, F.phone), F.line1,
-      add(el('div', 'row3'), F.city, F.state, F.zip));
-    var cw = el('div', 'f'), cl = el('label', null, 'Country'), cs = el('select');
-    cs.id = 'cldn-country'; cl.htmlFor = cs.id; cs.autocomplete = 'country-name';
-    ['United States', 'Canada', 'Israel', 'United Kingdom', 'Other'].forEach(function (c) { var o = el('option', null, c); o.value = c; add(cs, o); });
-    cs.onchange = function () { st.country = cs.value; };
-    add(s, add(cw, cl, cs));
+    add(b, add(el('div', 'row'), F.first, F.last), F.email, F.phone);
     var ol = el('label', 'check'), oc = el('input'); oc.type = 'checkbox';
     oc.onchange = function () { st.optin = oc.checked; };
     add(ol, oc, el('span', null, 'Send me news and updates from Chabad of Closter by email'));
-    add(s, ol, field('Add a note', 'textarea', 'note', { optional: true, max: 400 }));
-    var nr = navRow(1, 'Continue to payment', function () {
-      var bad = null;
-      function need(k, msg, ok) {
-        var v = (st[k] || '').trim();
-        if (!v || (ok && !ok(v))) { F[k].className = 'f bad'; F[k].errEl.textContent = msg; if (!bad) bad = F[k]; }
-        else { F[k].className = 'f'; F[k].errEl.textContent = ''; }
-      }
-      need('first', 'Please enter your first name.');
-      need('last', 'Please enter your last name.');
-      need('email', 'Please enter a valid email. Your receipt goes here.', function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); });
-      need('line1', 'Please enter your street address (it goes on your tax receipt).');
-      need('city', 'Please enter your city.');
-      if (st.country === 'United States') { need('state', 'State?'); need('zip', 'ZIP?', function (v) { return /^\d{5}(-?\d{4})?$/.test(v); }); }
-      if (bad) { bad.input.focus(); return; }
-      go(3);
-    });
-    add(s, nr.nav);
+    add(b, ol);
+    add(s, navRow(S.PURPOSE, 'Continue', function () {
+      var bad = need(F, 'first', 'Please enter your first name.');
+      bad = need(F, 'last', 'Please enter your last name.') || bad;
+      bad = need(F, 'email', 'Please enter a valid email. Your receipt goes here.', function (v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }) || bad;
+      var first = [F.first, F.last, F.email].filter(function (x) { return x.className === 'f bad'; })[0];
+      if (bad) { first.input.focus(); return; }
+      go(S.ADDRESS);
+    }).nav);
     return s;
   }
 
-  /* ---- step 3: payment ---- */
+  /* ---- step 4: address (for the tax receipt) ---- */
+  function stepAddress() {
+    var s = mkStep('Your address'), b = s.body;
+    add(b, el('p', 'hint', 'It goes on your tax receipt.'));
+    var F = {
+      line1: field('Street address', 'text', 'line1', { ac: 'address-line1', max: 120 }),
+      city: field('City', 'text', 'city', { ac: 'address-level2', max: 60 }),
+      state: field('State', 'text', 'state', { ac: 'address-level1', max: 40 }),
+      zip: field('ZIP', 'text', 'zip', { ac: 'postal-code', max: 12, mode: 'numeric', last: true })
+    };
+    add(b, F.line1, add(el('div', 'row3'), F.city, F.state, F.zip));
+    var cw = el('div', 'f'), cl = el('label', null, 'Country'), cs = el('select');
+    cs.id = 'cldn-country'; cl.htmlFor = cs.id; cs.autocomplete = 'country-name';
+    ['United States', 'Canada', 'Israel', 'United Kingdom', 'Other'].forEach(function (c) { var o = el('option', null, c); o.value = c; add(cs, o); });
+    cs.onchange = function () { st.country = cs.value; F.zip.input.inputMode = cs.value === 'United States' ? 'numeric' : 'text'; };
+    add(b, add(cw, cl, cs));
+    add(b, field('Add a note', 'textarea', 'note', { optional: true, max: 400 }));
+    add(s, navRow(S.YOU, 'Continue to payment', function () {
+      var list = [need(F, 'line1', 'Please enter your street address.'), need(F, 'city', 'Please enter your city.')];
+      if (st.country === 'United States') { list.push(need(F, 'state', 'State?'), need(F, 'zip', 'ZIP?', function (v) { return /^\d{5}(-?\d{4})?$/.test(v); })); }
+      var bad = list.filter(Boolean)[0];
+      if (bad) { bad.input.focus(); return; }
+      go(S.PAY);
+    }).nav);
+    return s;
+  }
+
+  /* ---- step 5: payment ---- */
   var stripe = null, elements = null, payEl = null, stripeMode = '';
   function stepPayment() {
-    var s = el('div', 'step');
-    add(s, el('h3', null, 'How would you like to give?'));
+    var s = mkStep('How would you like to give?'), b = s.body;
     var pms = el('div', 'pms');
     var opts = [
-      ['stripe', 'Card or bank', 'Credit or debit card, Apple Pay, Google Pay, Link or a US bank account'],
-      ['paypal', 'PayPal', 'Pay with your PayPal account'],
-      ['venmo', 'Venmo', 'Pay with the Venmo app (one-time gifts)'],
-      ['check', 'Check or Zelle', 'Send it yourself; we\u2019ll record your pledge']
+      ['stripe', 'Card or bank', 'Card, Apple Pay, Google Pay, Link, bank'],
+      ['paypal', 'PayPal', 'Your PayPal account'],
+      ['venmo', 'Venmo', 'One-time gifts'],
+      ['check', 'Check or Zelle', 'Send it yourself']
     ];
     UI.pm = {};
     opts.forEach(function (o) {
-      var b = el('button', 'pm'); b.type = 'button';
-      add(b, el('b', null, o[1]), el('span', null, o[2]));
-      b.onclick = function () { if (!b.disabled) pick(o[0]); };
-      UI.pm[o[0]] = b;
-      add(pms, b);
+      var x = el('button', 'pm'); x.type = 'button';
+      add(x, el('b', null, o[1]), el('span', null, o[2]));
+      x.onclick = function () { if (!x.disabled) pick(o[0]); };
+      UI.pm[o[0]] = x;
+      add(pms, x);
     });
-    add(s, pms);
+    add(b, pms);
     UI.stripeBox = el('div', 'stripe'); UI.stripeBox.style.display = 'none';
     UI.payNote = el('div');
     UI.payErr = el('p', 'err');
-    add(s, UI.stripeBox, UI.payNote, UI.payErr);
+    add(b, UI.stripeBox, UI.payNote, UI.payErr);
     var fl = el('label', 'check'), fc = el('input'); fc.type = 'checkbox';
     UI.feeTxt = el('span');
     fc.onchange = function () { st.feeOn = fc.checked; };
     add(fl, fc, UI.feeTxt);
     UI.feeRow = fl;
-    add(s, fl);
-    var nr = navRow(2, 'Review my gift', payNext);
+    add(b, fl);
+    add(b, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Processed securely by Stripe and PayPal. We never see your card number.')));
+    var nr = navRow(S.ADDRESS, 'Review my gift', payNext);
     UI.payNext = nr.next;
     add(s, nr.nav);
-    add(s, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Payments are processed securely by Stripe and PayPal. We never see your card number.')));
     return s;
   }
   function pick(k) {
@@ -571,8 +665,8 @@
   }
   function payNext() {
     if (!st.method) { UI.payErr.textContent = 'Please choose how you\u2019d like to give.'; return; }
-    if (st.method !== 'stripe') { go(4); return; }
-    if (DEMO) { st.token = { id: 'demo', type: 'card', brand: 'visa', last4: '4242' }; go(4); return; }
+    if (st.method !== 'stripe') { go(S.REVIEW); return; }
+    if (DEMO) { st.token = { id: 'demo', type: 'card', brand: 'visa', last4: '4242' }; go(S.REVIEW); return; }
     if (!elements) { UI.payErr.textContent = 'The payment box hasn\u2019t loaded. Please wait a moment or choose another way to give.'; return; }
     busy(UI.payNext, true, 'Checking\u2026');
     elements.update({ amount: cents(total() || st.amount) });
@@ -585,7 +679,7 @@
       st.token = { id: t.id, type: pv.type, brand: pv.card && pv.card.brand, last4: (pv.card && pv.card.last4) || (pv.us_bank_account && pv.us_bank_account.last4),
         wallet: pv.card && pv.card.wallet && pv.card.wallet.type ? { apple_pay: 'Apple Pay', google_pay: 'Google Pay', link: 'Link' }[pv.card.wallet.type] || '' : '' };
       busy(UI.payNext, false);
-      go(4);
+      go(S.REVIEW);
     }).catch(function (e) {
       busy(UI.payNext, false);
       UI.payErr.textContent = (e && e.message) || 'Please check your payment details.';
@@ -605,20 +699,19 @@
     return loc.origin + loc.pathname + '?' + q.join('&');
   }
 
-  /* ---- step 4: review ---- */
+  /* ---- step 6: review ---- */
   function stepReview() {
-    var s = el('div', 'step');
-    add(s, el('h3', null, 'Review your gift'));
+    var s = mkStep('Review your gift'), b = s.body;
     UI.rv = el('div', 'rv');
-    UI.giveArea = el('div', 'pp');
     UI.giveMsg = el('div');
-    add(s, UI.rv, UI.giveMsg, UI.giveArea);
-    var nav = el('div', 'nav'), b = el('button', 'back', '\u2190 Back'); b.type = 'button';
-    b.onclick = function () { if (!st.busy) go(3); };
-    add(nav, b);
+    UI.giveArea = el('div', 'pp');
+    add(b, UI.rv, UI.giveMsg, UI.giveArea);
+    add(b, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Your tax receipt is emailed as soon as your payment goes through.')));
+    var nav = el('div', 'nav'), bk = el('button', 'back', '\u2190 Back'); bk.type = 'button';
+    bk.onclick = function () { if (!st.busy) go(S.PAY); };
+    add(nav, bk);
     UI.reviewNav = nav;
     add(s, nav);
-    add(s, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Your tax receipt will be emailed to you as soon as your payment goes through.')));
     return s;
   }
   function rvSection(title, lines, stepNo) {
@@ -635,11 +728,11 @@
     var rv = UI.rv; rv.innerHTML = '';
     UI.giveMsg.innerHTML = '';
     add(rv, rvSection('Gift', [money(st.amount) + (st.monthly ? ' every month, starting today' : ' one-time gift'), 'For: ' + fundLabel(st.fund),
-      dedText() ? dedText() + (st.ded && st.dedMsg ? ' \u2014 \u201c' + st.dedMsg + '\u201d' : '') : ''], 1));
+      dedText() ? dedText() + (st.ded && st.dedMsg ? ' \u2014 \u201c' + st.dedMsg + '\u201d' : '') : ''], S.AMOUNT));
     var a = [st.line1, [st.city, st.state].filter(Boolean).join(', ') + ' ' + st.zip, st.country !== 'United States' ? st.country : ''].filter(function (x) { return x && x.trim(); }).join(', ');
     add(rv, rvSection('Your details', [(st.first + ' ' + st.last).trim(), st.email + (st.phone ? ' \u00b7 ' + st.phone : ''), a,
-      st.optin ? 'Yes, send me news and updates' : '', st.note ? 'Note: ' + st.note : ''], 2));
-    add(rv, rvSection('Payment', [methodText(), st.method === 'check' ? 'Checks: ' + CFG.CHECK.address + ' \u00b7 Zelle: ' + CFG.CHECK.zelle : ''], 3));
+      st.optin ? 'Yes, send me news and updates' : '', st.note ? 'Note: ' + st.note : ''], S.YOU));
+    add(rv, rvSection('Payment', [methodText(), st.method === 'check' ? 'Checks: ' + CFG.CHECK.address + ' \u00b7 Zelle: ' + CFG.CHECK.zelle : ''], S.PAY));
     var t = el('div', 'total'), tl = el('div');
     add(tl, document.createTextNode(st.method === 'check' ? 'Pledge' : st.monthly ? 'Monthly total' : 'Total today'));
     if (fee()) add(tl, el('small', null, money(st.amount) + ' gift + ' + money(fee()) + ' processing fees'));
@@ -674,7 +767,7 @@
 
   /* Stripe: the script creates and confirms the payment with the token from step 3 */
   function giveStripe(b) {
-    if (!st.token || !st.token.id) { go(3); return; }
+    if (!st.token || !st.token.id) { go(S.PAY); return; }
     busy(b, true, 'Processing your gift\u2026');
     UI.giveMsg.innerHTML = '';
     sset('pending', { gift: gift(), at: Date.now() });
@@ -690,12 +783,12 @@
     }).then(function (r) {
       busy(b, false);
       if (r && r.ok && (r.status === 'paid' || r.status === 'processing')) done(r);
-      else { st.token = null; fail(null, r && r.error ? r.error + ' You haven\u2019t been charged and nothing was submitted.' : null); b.textContent = 'Back to payment'; b.onclick = function () { go(3); }; }
+      else { st.token = null; fail(null, r && r.error ? r.error + ' You haven\u2019t been charged and nothing was submitted.' : null); b.textContent = 'Back to payment'; b.onclick = function () { go(S.PAY); }; }
     }).catch(function (e) {
       busy(b, false);
       st.token = null;
       fail(null, ((e && e.message && e.message !== 'not-connected') ? e.message + ' ' : '') + 'You haven\u2019t been charged and nothing was submitted. Please re-enter your payment details and try again.');
-      b.textContent = 'Back to payment'; b.onclick = function () { go(3); };
+      b.textContent = 'Back to payment'; b.onclick = function () { go(S.PAY); };
     });
   }
 
@@ -775,7 +868,7 @@
     showThanks(g, r);
     if (!demo) sendToChabadOne(g, r.id, status).then(function (ok) { api({ action: 'submitted', id: r.id, ok: ok }).catch(function () {}); });
   }
-  function stepThanks() { var s = el('div', 'step'); UI.thanks = s; return s; }
+  function stepThanks() { var s = mkStep(''); UI.thanks = s.body; return s; }
   function showThanks(g, r) {
     var s = UI.thanks; s.innerHTML = '';
     var t = el('div', 'thanks');
@@ -789,7 +882,7 @@
     var home = el('a', 'btn', 'Back to the home page'); home.href = '/'; home.style.cssText = 'display:inline-block;text-decoration:none;max-width:320px;margin-top:10px';
     add(t, home);
     add(s, t);
-    go(5);
+    go(S.THANKS);
   }
 
   /* ---------- the central ChabadOne form, in a hidden frame ---------- */
@@ -873,13 +966,13 @@
       if (g.dedication) { st.ded = true; st.dedType = 'other'; st.dedName = g.dedication; st.dedMsg = g.dedMsg; }
       st.feeOn = g.fee > 0;
     }
-    go(4, true);
+    go(S.REVIEW, true);
     UI.giveArea.innerHTML = '';
     var wait = el('div', 'alert info'); add(wait, add(el('b'), el('span', 'spin'), document.createTextNode('Confirming your payment\u2026')));
     add(UI.giveMsg, wait);
     api({ action: 'stripeCheck', id: pi[1], attempt: st.attempt }).then(function (r) {
       if (r && r.ok && (r.status === 'paid' || r.status === 'processing')) done(r);
-      else { fail(); var b = el('button', 'btn', 'Back to payment'); b.type = 'button'; b.onclick = function () { go(3); }; add(UI.giveArea, b); }
+      else { fail(); var b = el('button', 'btn', 'Back to payment'); b.type = 'button'; b.onclick = function () { go(S.PAY); }; add(UI.giveArea, b); }
     }, function () { fail('We couldn\u2019t confirm your payment yet', 'If your bank shows it as paid, there\u2019s nothing more to do: our office will see it and email your receipt.'); });
   }
 
