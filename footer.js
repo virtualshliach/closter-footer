@@ -10,7 +10,7 @@
   if (window.__closterFooter) return;
   window.__closterFooter = true;
 
-  var V = '2026-12-17a';
+  var V = '2026-12-18a';
 
   /* files loaded on every page of the site, for example 'site.js' */
   var EVERY = [];
@@ -22,6 +22,8 @@
        cover, coverId: hide the old page until the design is ready (same entry in header.js) */
   var PAGES = {
     /* '1234567': { file: 'project-name.js', draft: true } */
+    /* new Donate page (hidden): step-by-step form, all payment methods */
+    '7766153': { file: 'donate.js', draft: true }
   };
 
   /* short addresses that show a page without its id, for example { '/donation': '1234567' } */
