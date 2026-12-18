@@ -4,7 +4,7 @@
    A step-by-step donate form on one page:
      1. Gift: one-time or monthly, amount, what it's for, optional dedication
      2. Your details: name, email, phone, address, news opt-in, note
-     3. Payment: card / Apple Pay / Google Pay / Link / bank (Stripe), PayPal, Venmo, or check / Zelle
+     3. Payment: card (with Link), Apple Pay, Google Pay, bank account (Stripe), PayPal, Venmo (PayPal)
      4. Review: everything on one screen, each part can be edited; the Give button is here
      5. Thank you
 
@@ -12,7 +12,6 @@
    Stripe or PayPal. Only then is the gift sent to the central ChabadOne form "Online Submissions"
    (page 7766144) inside a hidden frame, and the script emails the donor a PDF tax receipt.
    If the payment is not finished, nothing is submitted and the donor is told so.
-   A check / Zelle choice is submitted as a pledge, marked "Pledge - not paid yet", with no receipt.
 
    Never in this file: secret keys, donors' details. The Stripe publishable key and the PayPal
    Client ID are public and come from the script ('config').
@@ -42,7 +41,6 @@
     /* processing fees the donor can choose to cover: [percent, fixed $, cap $] */
     FEES: { card: [0.029, 0.30, 0], bank: [0.008, 0, 5], paypal: [0.0199, 0.49, 0], venmo: [0.0199, 0.49, 0] },
     MAX: 50000,
-    CHECK: { address: 'Chabad of Closter, 1 Ruckman Road, Closter, NJ 07624', zelle: 'rabbi@chabadcloster.org' },
     BG: 'https://w2.chabad.org/media/images/1398/psOG13987472.jpg',
     LOGO: 'https://w2.chabad.org/media/images/1183/SGle11834834.jpg',
     /* card brand marks (open-source payment-icons package) */
@@ -171,7 +169,7 @@
       '#cldn .back{border:0;background:none;font:inherit;font-weight:700;color:var(--mute);cursor:pointer;padding:12px 6px}',
       '#cldn .link{border:0;background:none;font:inherit;font-size:13px;font-weight:700;color:#9a6c00;cursor:pointer;padding:0;text-decoration:underline}',
       /* payment methods */
-      '#cldn .pms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}',
+      '#cldn .pms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#cldn .apay{font:600 19px -apple-system,"SF Pro Display",system-ui,sans-serif;color:#000}',
       '#cldn .pm{border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;background:#fff;text-align:center;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;justify-content:center}',
       '#cldn .pm .mark{min-height:24px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--mute);margin-bottom:2px;pointer-events:none}#cldn .pm .mark>*{max-width:100%}#cldn .pm b{font-size:14.5px}#cldn .pm span{font-size:11.5px;color:var(--mute);line-height:1.3}',
       '#cldn .pm.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,180,0,.25);background:#fffcf3}',
@@ -230,7 +228,7 @@
 
   function fee() {
     if (!st.feeOn || !st.amount) return 0;
-    var k = st.method === 'stripe' ? (st.token && st.token.type === 'us_bank_account' ? 'bank' : 'card') : st.method;
+    var k = st.method === 'bank' ? 'bank' : isStripe(st.method) ? 'card' : st.method;
     var f = CFG.FEES[k];
     if (!f) return 0;
     var v = (st.amount + f[1]) / (1 - f[0]) - st.amount;
@@ -243,16 +241,18 @@
     return st.dedType === 'other' ? st.dedName : dedLabel(st.dedType) + ' ' + st.dedName;
   }
   function methodText() {
-    if (st.method === 'stripe') {
+    if (isWallet(st.method)) return st.method === 'applepay' ? 'Apple Pay' : 'Google Pay';
+    if (st.method === 'bank' && !st.token) return 'Bank account';
+    if (isStripe(st.method)) {
       var t = st.token;
-      if (!t) return 'Card or bank';
-      if (t.type === 'us_bank_account') return 'Bank account' + (t.last4 ? ' \u2022\u2022\u2022\u2022 ' + t.last4 : '');
+      if (!t) return 'Card';
+      if (t.type === 'us_bank_account') return (t.bank || 'Bank account') + (t.last4 ? ' \u2022\u2022\u2022\u2022 ' + t.last4 : '');
       if (t.wallet) return t.wallet + (t.last4 ? ' (\u2022\u2022\u2022\u2022 ' + t.last4 + ')' : '');
       if (t.type === 'card') return (t.brand ? t.brand.charAt(0).toUpperCase() + t.brand.slice(1) : 'Card') + (t.last4 ? ' \u2022\u2022\u2022\u2022 ' + t.last4 : '');
       if (t.type === 'link') return 'Link';
       return t.type ? t.type.replace(/_/g, ' ') : 'Card';
     }
-    return { paypal: 'PayPal', venmo: 'Venmo', check: 'Check or Zelle' }[st.method] || '';
+    return { paypal: 'PayPal', venmo: 'Venmo' }[st.method] || '';
   }
   function gift() {
     return {
@@ -555,26 +555,36 @@
     return s;
   }
 
-  /* ---- step 5: payment ---- */
-  var stripe = null, elements = null, payEl = null, stripeMode = '';
+  /* ---- step 5: payment ----
+     Six separate choices. Card, Apple Pay, Google Pay and bank account all go to Stripe; PayPal and Venmo go to PayPal.
+     Apple Pay and Google Pay show only on a device that has them set up. */
+  var stripe = null, elements = null, payEl = null, elKey = '', wallets = null;
+  var METHODS = [
+    ['card', 'Credit or debit card', 'Visa, Mastercard, Amex, Discover'],
+    ['applepay', 'Apple Pay', 'On this device'],
+    ['googlepay', 'Google Pay', 'On this device'],
+    ['bank', 'Bank account (eCheck)', 'US checking or savings'],
+    ['paypal', 'PayPal', 'Your PayPal account'],
+    ['venmo', 'Venmo', 'One-time gifts']
+  ];
+  function isStripe(k) { return k === 'card' || k === 'applepay' || k === 'googlepay' || k === 'bank'; }
+  function isWallet(k) { return k === 'applepay' || k === 'googlepay'; }
   function stepPayment() {
     var s = mkStep('How would you like to give?'), b = s.body;
     var pms = el('div', 'pms');
-    var opts = [
-      ['stripe', 'Card or bank', 'Card, Apple Pay, Google Pay, Link, bank'],
-      ['paypal', 'PayPal', 'Your PayPal account'],
-      ['venmo', 'Venmo', 'One-time gifts'],
-      ['check', 'Check or Zelle', 'Send it yourself']
-    ];
     UI.pm = {};
-    opts.forEach(function (o) {
+    METHODS.forEach(function (o) {
       var x = el('button', 'pm'); x.type = 'button';
       var mk = el('div', 'mark'); mk.setAttribute('aria-hidden', 'true');
-      if (o[0] === 'check') mk.textContent = '\u2709';
-      if (o[0] === 'stripe') ['visa', 'mastercard', 'amex', 'discover'].forEach(function (b) { add(mk, brandImg(b, 30)); });
+      if (o[0] === 'card') ['visa', 'mastercard', 'amex', 'discover'].forEach(function (c) { add(mk, brandImg(c, 30)); });
+      if (o[0] === 'applepay') { var ap = el('span', 'apay', '\uF8FF\u2009Pay'); add(mk, ap); }
+      if (o[0] === 'googlepay') { var gi = el('img'); gi.src = 'https://www.gstatic.com/instantbuy/svg/light_gpay.svg'; gi.alt = ''; gi.style.height = '22px';
+        gi.onerror = function () { mk.textContent = 'G Pay'; }; add(mk, gi); }
+      if (o[0] === 'bank') mk.textContent = '\uD83C\uDFE6';
       add(x, mk, el('b', null, o[1]), el('span', null, o[2]));
       x.onclick = function () { if (!x.disabled) pick(o[0]); };
       x.mark = mk;
+      if (isWallet(o[0])) x.style.display = 'none';   /* until we know this device has it */
       UI.pm[o[0]] = x;
       add(pms, x);
     });
@@ -589,7 +599,7 @@
     add(fl, fc, UI.feeTxt);
     UI.feeRow = fl;
     add(b, fl);
-    add(b, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Processed securely by Stripe and PayPal. We never see your card number.')));
+    add(b, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Processed securely by Stripe and PayPal. We never see your card or bank details.')));
     var nr = navRow(S.ADDRESS, 'Review my gift', payNext);
     UI.payNext = nr.next;
     add(s, nr.nav);
@@ -599,32 +609,33 @@
     st.method = k; st.token = null;
     for (var x in UI.pm) UI.pm[x].className = 'pm' + (x === k ? ' on' : '');
     UI.payErr.textContent = '';
-    UI.stripeBox.style.display = k === 'stripe' ? '' : 'none';
     UI.payNote.innerHTML = '';
-    if (k === 'stripe') mountStripe();
+    var box = k === 'card' || k === 'bank';
+    UI.stripeBox.style.display = box ? '' : 'none';
+    if (box) mountStripe();
+    if (k === 'bank') add(UI.payNote, info('Bank account', 'Sign in to your bank to connect it, or enter your routing and account numbers. Bank gifts take 4-5 business days to clear; your receipt is emailed when it does.'));
+    if (isWallet(k)) add(UI.payNote, info(METHODS.filter(function (m) { return m[0] === k; })[0][1], 'On the next screen, tap the ' + (k === 'applepay' ? 'Apple Pay' : 'Google Pay') + ' button to give.'));
     if (k === 'venmo') add(UI.payNote, info('Venmo', 'On the next screen, tap the Venmo button. Venmo opens on your phone, then brings you back here.'));
     if (k === 'paypal') add(UI.payNote, info('PayPal', 'On the next screen, the PayPal button opens a secure PayPal window, then brings you back here.'));
-    if (k === 'check') add(UI.payNote, info('Check or Zelle', 'Checks: ' + CFG.CHECK.address + '. Zelle: ' + CFG.CHECK.zelle + '. We\u2019ll record your pledge now and send your tax receipt once it arrives.'));
     feeLabel();
   }
   function info(t, msg) { var d = el('div', 'alert info'); add(d, el('b', null, t), el('span', null, msg)); return d; }
   function feeLabel() {
-    var on = st.method && st.method !== 'check';
+    var on = !!st.method;
     UI.feeRow.style.display = on ? '' : 'none';
-    if (!on) { st.feeOn = false; UI.feeRow.firstChild.checked = false; return; }
+    if (!on) return;
     var was = st.feeOn; st.feeOn = true; var f = fee(); st.feeOn = was;
     UI.feeTxt.textContent = 'Add ' + money(f) + (st.monthly ? ' a month' : '') + ' to cover processing fees, so 100% of my gift goes to Chabad';
   }
-  /* the payment companies' own marks (card brands, PayPal, Venmo), drawn by PayPal's script; text only if it can't load */
+  /* PayPal's own PayPal and Venmo marks; text only if they can't load */
   var marksDrawn = false;
   function drawMarks() {
-    if (marksDrawn || DEMO && !CFG.PAYPAL_CLIENT_ID) return;
+    if (marksDrawn) return;
     marksDrawn = true;
     paypalSdk(false).then(function (pp) {
       if (!pp || !pp.Marks) return;
       [['paypal', pp.FUNDING.PAYPAL], ['venmo', pp.FUNDING.VENMO]].forEach(function (x) {
-        var holder = UI.pm[x[0]].mark;
-        try { var mk = pp.Marks({ fundingSource: x[1] }); if (mk.isEligible()) mk.render(holder); else if (x[0] === 'venmo') holder.textContent = ''; } catch (e) {}
+        try { var mk = pp.Marks({ fundingSource: x[1] }); if (mk.isEligible()) mk.render(UI.pm[x[0]].mark); } catch (e) {}
       });
     }, function () {});
   }
@@ -634,56 +645,75 @@
     i.onerror = function () { if (i.parentNode) i.parentNode.removeChild(i); };
     return i;
   }
+  /* does this device have Apple Pay or Google Pay ready? */
+  function checkWallets() {
+    if (wallets) return Promise.resolve(wallets);
+    if (DEMO && !(st.cfg && st.cfg.stripePk)) {
+      var apple = /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|Android/.test(navigator.userAgent);
+      wallets = { applePay: apple, googlePay: !apple };
+      return Promise.resolve(wallets);
+    }
+    return stripeReady().then(function (s) {
+      var pr = s.paymentRequest({ country: 'US', currency: 'usd', total: { label: 'Donation', amount: 100 } });
+      return pr.canMakePayment();
+    }).then(function (r) { wallets = { applePay: !!(r && r.applePay), googlePay: !!(r && r.googlePay) }; return wallets; },
+      function () { wallets = { applePay: false, googlePay: false }; return wallets; });
+  }
   function enterPayment() {
     drawMarks();
-    var v = UI.pm.venmo, c = UI.pm.check;
-    v.disabled = c.disabled = st.monthly;
+    var v = UI.pm.venmo;
+    v.disabled = st.monthly;
     v.lastChild.textContent = st.monthly ? 'Not for monthly gifts' : 'One-time gifts';
-    c.lastChild.textContent = st.monthly ? 'Not for monthly gifts' : 'Send it yourself';
-    if (st.monthly && (st.method === 'venmo' || st.method === 'check')) st.method = '';
-    if (!st.method) pick('stripe');
-    else if (st.method === 'stripe') mountStripe();
+    if (st.monthly && st.method === 'venmo') st.method = '';
+    checkWallets().then(function (w) {
+      UI.pm.applepay.style.display = w.applePay ? '' : 'none';
+      UI.pm.googlepay.style.display = w.googlePay ? '' : 'none';
+      if ((st.method === 'applepay' && !w.applePay) || (st.method === 'googlepay' && !w.googlePay)) pick('card');
+    });
+    if (!st.method) pick('card');
+    else if (st.method === 'card' || st.method === 'bank') mountStripe();
     for (var x in UI.pm) UI.pm[x].className = 'pm' + (x === st.method ? ' on' : '');
     feeLabel();
   }
   function stripeReady() {
     if (stripe) return Promise.resolve(stripe);
-    if (DEMO) return Promise.resolve(null);
     var pk = st.cfg && st.cfg.stripePk;
     if (!pk) return Promise.reject(new Error('not-connected'));
     var p = window.Stripe ? Promise.resolve() : loadScript('https://js.stripe.com/v3/');
     return p.then(function () { stripe = window.Stripe(pk); return stripe; });
   }
+  function stripeTypes(k) { return k === 'bank' ? ['us_bank_account'] : k === 'card' ? ['card', 'link'] : ['card']; }
+  function makeElements(k) {
+    var mode = st.monthly ? 'subscription' : 'payment', key = mode + k;
+    if (elements && elKey === key) { elements.update({ amount: cents(total() || st.amount) }); return elements; }
+    elements = stripe.elements({ mode: mode, amount: cents(total() || st.amount), currency: 'usd', paymentMethodTypes: stripeTypes(k),
+      appearance: { theme: 'stripe', variables: { colorPrimary: '#d89a00', borderRadius: '12px', fontFamily: 'Muli, system-ui, sans-serif', fontSizeBase: '16px' } },
+      fonts: [{ cssSrc: 'https://fonts.googleapis.com/css?family=Muli:400,700' }] });
+    elKey = key;
+    return elements;
+  }
   function mountStripe() {
-    var mode = st.monthly ? 'subscription' : 'payment';
-    var amt = cents(total() || st.amount);
-    if (DEMO) {
+    var k = st.method;
+    if (DEMO && !(st.cfg && st.cfg.stripePk)) {
       UI.stripeBox.innerHTML = '';
-      add(UI.stripeBox, info('Demo', 'Stripe\u2019s secure card, Apple Pay, Google Pay, Link and bank box appears here.'));
+      add(UI.stripeBox, info('Demo', k === 'bank' ? 'Stripe\u2019s secure bank box appears here (sign in to your bank, or routing and account numbers).' : 'Stripe\u2019s secure card box appears here. It shows the Visa, Mastercard, Amex or Discover symbol as the card number is typed.'));
       return;
     }
-    stripeReady().then(function (s) {
-      if (elements && stripeMode === mode) { elements.update({ amount: amt }); return; }
+    stripeReady().then(function () {
+      var key = (st.monthly ? 'subscription' : 'payment') + k;
+      if (payEl && elKey === key && UI.stripeBox.childNodes.length) { elements.update({ amount: cents(total() || st.amount) }); return; }
       UI.stripeBox.innerHTML = '';
-      var opts = { mode: mode, amount: amt, currency: 'usd',
-        appearance: { theme: 'stripe', variables: { colorPrimary: '#d89a00', borderRadius: '12px', fontFamily: 'Muli, system-ui, sans-serif', fontSizeBase: '16px' } },
-        fonts: [{ cssSrc: 'https://fonts.googleapis.com/css?family=Muli:400,700' }] };
-      if (mode === 'subscription') opts.paymentMethodTypes = ['card', 'link', 'us_bank_account'];
-      else if (st.cfg && st.cfg.pmc) opts.paymentMethodConfiguration = st.cfg.pmc;
-      elements = s.elements(opts);
-      stripeMode = mode;
+      makeElements(k);
       payEl = elements.create('payment', {
         layout: { type: 'tabs' },
+        wallets: { applePay: 'never', googlePay: 'never' },
         defaultValues: { billingDetails: { name: (st.first + ' ' + st.last).trim(), email: st.email, phone: st.phone,
           address: { line1: st.line1, city: st.city, state: st.state, postal_code: st.zip, country: countryCode() } } },
         fields: { billingDetails: { address: 'never' } }
       });
       payEl.mount(UI.stripeBox);
       payEl.on('change', function () { UI.payErr.textContent = ''; });
-    }, function () {
-      UI.stripeBox.innerHTML = '';
-      add(UI.stripeBox, notConnected());
-    });
+    }, function () { UI.stripeBox.innerHTML = ''; add(UI.stripeBox, notConnected()); });
   }
   function notConnected() {
     var d = el('div', 'alert bad');
@@ -695,11 +725,18 @@
     return { name: (st.first + ' ' + st.last).trim(), email: st.email.trim(), phone: st.phone.trim() || null,
       address: { line1: st.line1.trim(), line2: null, city: st.city.trim(), state: st.state.trim(), postal_code: st.zip.trim(), country: countryCode() } };
   }
+  function tokenInfo(t) {
+    var pv = t.payment_method_preview || {};
+    return { id: t.id, type: pv.type, brand: pv.card && pv.card.brand, last4: (pv.card && pv.card.last4) || (pv.us_bank_account && pv.us_bank_account.last4),
+      bank: pv.us_bank_account && pv.us_bank_account.bank_name,
+      wallet: pv.card && pv.card.wallet && pv.card.wallet.type ? { apple_pay: 'Apple Pay', google_pay: 'Google Pay', link: 'Link' }[pv.card.wallet.type] || '' : '' };
+  }
+  /* card and bank: check the details now and show them on the review */
   function payNext() {
     if (!st.method) { UI.payErr.textContent = 'Please choose how you\u2019d like to give.'; return; }
-    if (st.method !== 'stripe') { go(S.REVIEW); return; }
-    if (DEMO) { st.token = { id: 'demo', type: 'card', brand: 'visa', last4: '4242' }; go(S.REVIEW); return; }
-    if (!elements) { UI.payErr.textContent = 'The payment box hasn\u2019t loaded. Please wait a moment or choose another way to give.'; return; }
+    if (st.method !== 'card' && st.method !== 'bank') { go(S.REVIEW); return; }
+    if (DEMO && !(st.cfg && st.cfg.stripePk)) { st.token = st.method === 'bank' ? { id: 'demo', type: 'us_bank_account', last4: '6789', bank: 'Demo Bank' } : { id: 'demo', type: 'card', brand: 'visa', last4: '4242' }; go(S.REVIEW); return; }
+    if (!elements || !payEl) { UI.payErr.textContent = 'The payment box hasn\u2019t loaded. Please wait a moment or choose another way to give.'; return; }
     busy(UI.payNext, true, 'Checking\u2026');
     elements.update({ amount: cents(total() || st.amount) });
     elements.submit().then(function (r) {
@@ -707,9 +744,7 @@
       return stripe.createConfirmationToken({ elements: elements, params: { payment_method_data: { billing_details: billing() }, return_url: returnUrl() } });
     }).then(function (r) {
       if (r.error) throw r.error;
-      var t = r.confirmationToken, pv = t.payment_method_preview || {};
-      st.token = { id: t.id, type: pv.type, brand: pv.card && pv.card.brand, last4: (pv.card && pv.card.last4) || (pv.us_bank_account && pv.us_bank_account.last4),
-        wallet: pv.card && pv.card.wallet && pv.card.wallet.type ? { apple_pay: 'Apple Pay', google_pay: 'Google Pay', link: 'Link' }[pv.card.wallet.type] || '' : '' };
+      st.token = tokenInfo(r.confirmationToken);
       busy(UI.payNext, false);
       go(S.REVIEW);
     }).catch(function (e) {
@@ -764,12 +799,12 @@
     var a = [st.line1, [st.city, st.state].filter(Boolean).join(', ') + ' ' + st.zip, st.country !== 'United States' ? st.country : ''].filter(function (x) { return x && x.trim(); }).join(', ');
     add(rv, rvSection('Your details', [(st.first + ' ' + st.last).trim(), st.email + (st.phone ? ' \u00b7 ' + st.phone : ''), a,
       st.optin ? 'Yes, send me news and updates' : '', st.note ? 'Note: ' + st.note : ''], S.YOU));
-    var pay = rvSection('Payment', [methodText(), st.method === 'check' ? 'Checks: ' + CFG.CHECK.address + ' \u00b7 Zelle: ' + CFG.CHECK.zelle : ''], S.PAY);
-    var br = st.method === 'stripe' && st.token && st.token.brand;
+    var pay = rvSection('Payment', [methodText(), st.method === 'bank' ? 'Bank gifts take 4-5 business days to clear.' : ''], S.PAY);
+    var br = st.method === 'card' && st.token && st.token.brand;
     if (br && CFG.BRANDS[br]) { var pl = pay.querySelector('p'); pl.style.display = 'flex'; pl.style.alignItems = 'center'; pl.insertBefore(brandImg(br, 34), pl.firstChild); }
     add(rv, pay);
     var t = el('div', 'total'), tl = el('div');
-    add(tl, document.createTextNode(st.method === 'check' ? 'Pledge' : st.monthly ? 'Monthly total' : 'Total today'));
+    add(tl, document.createTextNode(st.monthly ? 'Monthly total' : 'Total today'));
     if (fee()) add(tl, el('small', null, money(st.amount) + ' gift + ' + money(fee()) + ' processing fees'));
     add(t, tl, el('span', null, money(total()) + (st.monthly ? '/mo' : '')));
     add(rv, t);
@@ -779,13 +814,15 @@
   /* ---- the Give button for each method ---- */
   function drawGive() {
     var area = UI.giveArea; area.innerHTML = '';
-    if (st.method === 'stripe' || st.method === 'check' || DEMO) {
-      var label = st.method === 'check' ? 'Submit my pledge' : 'Give ' + money(total()) + (st.monthly ? ' monthly' : '');
+    var demo = DEMO && !(st.cfg && st.cfg.stripePk);
+    if (st.method === 'card' || st.method === 'bank' || demo) {
+      var label = (demo && isWallet(st.method) ? (st.method === 'applepay' ? 'Apple Pay' : 'Google Pay') + ' button \u00b7 ' : '') + 'Give ' + money(total()) + (st.monthly ? ' monthly' : '');
       var b = el('button', 'btn', label); b.type = 'button'; b.style.width = '100%';
-      b.onclick = function () { if (!st.busy) (DEMO ? demoGive : st.method === 'check' ? givePledge : giveStripe)(b); };
+      b.onclick = function () { if (!st.busy) (demo ? demoGive : giveStripe)(b); };
       add(area, b);
       return;
     }
+    if (isWallet(st.method)) { renderWallet(area); return; }
     renderPayPal(area);
   }
   function fail(title, msg) {
@@ -797,16 +834,14 @@
   }
   function demoGive(b) {
     busy(b, true, 'Processing\u2026');
-    setTimeout(function () { busy(b, false); done({ id: 'demo', status: st.method === 'check' ? 'pledge' : 'paid' }, true); }, 1200);
+    setTimeout(function () { busy(b, false); done({ id: 'demo', status: st.method === 'bank' ? 'processing' : 'paid' }, true); }, 1200);
   }
 
   /* Stripe: the script creates and confirms the payment with the token from step 3 */
-  function giveStripe(b) {
-    if (!st.token || !st.token.id) { go(S.PAY); return; }
-    busy(b, true, 'Processing your gift\u2026');
-    UI.giveMsg.innerHTML = '';
+  /* the script charges with the token, then confirms; a bank's or card's extra check (3-D Secure) opens here */
+  function chargeStripe() {
     sset('pending', { gift: gift(), at: Date.now() });
-    api({ action: 'stripePay', gift: gift(), token: st.token.id, returnUrl: returnUrl() }).then(function (r) {
+    return api({ action: 'stripePay', gift: gift(), token: st.token.id, returnUrl: returnUrl() }).then(function (r) {
       if (!r || !r.ok) throw new Error((r && r.error) || 'The payment could not be completed.');
       if (r.status === 'requires_action' && r.clientSecret) {
         return stripe.handleNextAction({ clientSecret: r.clientSecret }).then(function (x) {
@@ -815,7 +850,13 @@
         });
       }
       return r;
-    }).then(function (r) {
+    });
+  }
+  function giveStripe(b) {
+    if (!st.token || !st.token.id) { go(S.PAY); return; }
+    busy(b, true, 'Processing your gift\u2026');
+    UI.giveMsg.innerHTML = '';
+    chargeStripe().then(function (r) {
       busy(b, false);
       if (r && r.ok && (r.status === 'paid' || r.status === 'processing')) done(r);
       else { st.token = null; fail(null, r && r.error ? r.error + ' You haven\u2019t been charged and nothing was submitted.' : null); b.textContent = 'Back to payment'; b.onclick = function () { go(S.PAY); }; }
@@ -825,6 +866,43 @@
       fail(null, ((e && e.message && e.message !== 'not-connected') ? e.message + ' ' : '') + 'You haven\u2019t been charged and nothing was submitted. Please re-enter your payment details and try again.');
       b.textContent = 'Back to payment'; b.onclick = function () { go(S.PAY); };
     });
+  }
+
+  /* Apple Pay and Google Pay: Stripe's own button for just that wallet. Tapping it opens the wallet; once the donor
+     approves there, the script charges and confirms the payment, the same as a card. */
+  function renderWallet(area) {
+    var k = st.method;
+    stripeReady().then(function () {
+      var els = stripe.elements({ mode: st.monthly ? 'subscription' : 'payment', amount: cents(total()), currency: 'usd', paymentMethodTypes: ['card'],
+        appearance: { variables: { borderRadius: '14px' } } });
+      var ece = els.create('expressCheckout', {
+        paymentMethods: { applePay: k === 'applepay' ? 'always' : 'never', googlePay: k === 'googlepay' ? 'always' : 'never', link: 'never', paypal: 'never', amazonPay: 'never', klarna: 'never' },
+        buttonHeight: 52, buttonType: { applePay: 'donate', googlePay: 'donate' }, buttonTheme: { applePay: 'black', googlePay: 'black' }
+      });
+      ece.on('click', function (ev) { UI.giveMsg.innerHTML = ''; ev.resolve({ emailRequired: false }); });
+      ece.on('cancel', function () { fail('Your transaction isn\u2019t finished', 'You closed ' + (k === 'applepay' ? 'Apple Pay' : 'Google Pay') + ' before paying. You haven\u2019t been charged and nothing was submitted.'); });
+      ece.on('confirm', function (ev) {
+        st.busy = true;
+        stripe.createConfirmationToken({ elements: els, params: { payment_method_data: { billing_details: billing() }, return_url: returnUrl() } }).then(function (r) {
+          if (r.error) throw r.error;
+          st.token = tokenInfo(r.confirmationToken);
+          return chargeStripe();
+        }).then(function (r) {
+          st.busy = false;
+          if (r && r.ok && (r.status === 'paid' || r.status === 'processing')) done(r);
+          else { ev.paymentFailed({ reason: 'fail' }); fail(null, r && r.error ? r.error + ' You haven\u2019t been charged and nothing was submitted.' : null); }
+        }).catch(function (e) {
+          st.busy = false;
+          try { ev.paymentFailed({ reason: 'fail' }); } catch (x) {}
+          fail(null, (e && e.message && e.message !== 'not-connected' ? e.message + ' ' : '') + 'You haven\u2019t been charged and nothing was submitted.');
+        });
+      });
+      ece.on('ready', function (ev) {
+        var a = ev.availablePaymentMethods || {};
+        if (!(k === 'applepay' ? a.applePay : a.googlePay)) { area.innerHTML = ''; add(area, info((k === 'applepay' ? 'Apple Pay' : 'Google Pay') + ' isn\u2019t ready on this device', 'Please go back and choose another way to give.')); }
+      });
+      ece.mount(area);
+    }, function () { add(area, notConnected()); });
   }
 
   /* PayPal and Venmo: PayPal's own buttons; the script creates the order and captures it */
@@ -887,19 +965,11 @@
       fail('We couldn\u2019t confirm your payment yet', 'If ' + (st.method === 'venmo' ? 'Venmo' : 'PayPal') + ' shows it as paid, there\u2019s nothing more to do: our office will see it and email your receipt. Otherwise, please try again.');
     });
   }
-  function givePledge(b) {
-    busy(b, true, 'Submitting\u2026');
-    api({ action: 'pledge', gift: gift() }).then(function (r) {
-      busy(b, false);
-      if (r && r.ok) done(r); else fail('Your pledge wasn\u2019t submitted', 'Please try again, or call 201-937-6562.');
-    }, function () { busy(b, false); fail('Your pledge wasn\u2019t submitted', 'Please try again, or call 201-937-6562.'); });
-  }
-
   /* ---------- after a confirmed payment ---------- */
   function done(r, demo) {
     var g = gift();
     sdel('pending');
-    var status = r.status === 'pledge' ? 'Pledge - not paid yet' : r.status === 'processing' ? 'Processing (bank, 4-5 business days)' : r.status === 'active' ? 'Paid - monthly started' : 'Paid';
+    var status = r.status === 'processing' ? 'Processing (bank, 4-5 business days)' : r.status === 'active' ? 'Paid - monthly started' : 'Paid';
     showThanks(g, r);
     if (!demo) sendToChabadOne(g, r.id, status).then(function (ok) { api({ action: 'submitted', id: r.id, ok: ok }).catch(function () {}); });
   }
@@ -907,11 +977,9 @@
   function showThanks(g, r) {
     var s = UI.thanks; s.innerHTML = '';
     var t = el('div', 'thanks');
-    var pledge = r.status === 'pledge';
-    add(t, el('div', 'big', pledge ? '\u270D' : '\u2764'),
+    add(t, el('div', 'big', '\u2764'),
       el('h3', null, 'Thank you, ' + g.first + '!'),
-      el('p', 'lede', pledge ? 'Your pledge of ' + money(g.total) + ' has been recorded. Please send your check to ' + CFG.CHECK.address + ', or Zelle to ' + CFG.CHECK.zelle + '. Your tax receipt will be emailed once it arrives.'
-        : r.status === 'processing' ? 'Your gift of ' + money(g.total) + ' from your bank account is on its way. Bank payments take 4-5 business days; we\u2019ll email your receipt to ' + g.email + ' as soon as it clears.'
+      el('p', 'lede', r.status === 'processing' ? 'Your gift of ' + money(g.total) + ' from your bank account is on its way. Bank payments take 4-5 business days; we\u2019ll email your receipt to ' + g.email + ' as soon as it clears.'
         : (g.monthly ? 'Your monthly gift of ' + money(g.total) + ' is set up.' : 'Your gift of ' + money(g.total) + ' has been received.') + ' Your tax receipt is on its way to ' + g.email + '.'));
     if (g.dedication) add(t, el('p', 'hint', g.dedication));
     var home = el('a', 'btn', 'Back to the home page'); home.href = '/'; home.style.cssText = 'display:inline-block;text-decoration:none;max-width:320px;margin-top:10px';
@@ -997,7 +1065,7 @@
       var g = saved.gift;
       st.monthly = g.monthly; st.amount = g.amount; st.fund = g.fund; st.first = g.first; st.last = g.last; st.email = g.email; st.phone = g.phone;
       st.line1 = g.address.line1; st.city = g.address.city; st.state = g.address.state; st.zip = g.address.zip; st.country = g.address.country;
-      st.note = g.note; st.optin = g.optin; st.method = 'stripe'; st.attempt = g.attempt;
+      st.note = g.note; st.optin = g.optin; st.method = g.method || 'card'; st.attempt = g.attempt;
       if (g.dedication) { st.ded = true; st.dedType = 'other'; st.dedName = g.dedication; st.dedMsg = g.dedMsg; }
       st.feeOn = g.fee > 0;
     }
