@@ -207,7 +207,7 @@
       '#cldn .nav{padding:10px 0 max(6px,env(safe-area-inset-bottom))}#cldn .btn{padding:15px 18px}}',
       '@media (max-width:380px){#cldn .row{grid-template-columns:1fr}}',
       /* the page around it */
-      'body.cldn-on .article-header{display:none!important}',
+      'body.cldn-on .article-header,body.cldn-on .page-tools-sidebar{display:none!important}',
       '@media (max-width:820px){body.cldn-form [id^=gb-widget]{display:none!important}}'
     ].join('\n');
     var s = el('style');
