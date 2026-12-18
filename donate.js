@@ -170,7 +170,7 @@
       /* payment methods */
       '#cldn .pms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}',
       '#cldn .pm{border:1.5px solid var(--line);border-radius:14px;padding:11px 10px;background:#fff;text-align:center;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;justify-content:center}',
-      '#cldn .pm b{font-size:14.5px}#cldn .pm span{font-size:11.5px;color:var(--mute);line-height:1.3}',
+      '#cldn .pm .mark{min-height:24px;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--mute);margin-bottom:2px;pointer-events:none}#cldn .pm .mark>*{max-width:100%}#cldn .pm b{font-size:14.5px}#cldn .pm span{font-size:11.5px;color:var(--mute);line-height:1.3}',
       '#cldn .pm.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,180,0,.25);background:#fffcf3}',
       '#cldn .pm[disabled]{opacity:.45;cursor:default}',
       '#cldn .stripe{margin-top:12px}',
@@ -200,7 +200,7 @@
       '#cldn .prog{margin:8px 0 10px}#cldn .prog li{font-size:0}#cldn .count{display:block}',
       '#cldn .amts{gap:8px}#cldn .amts button{font-size:17px;padding:13px 4px}',
       '#cldn .row3{grid-template-columns:1fr 1fr}#cldn .row3>:first-child{grid-column:1/-1}',
-      '#cldn .pms{grid-template-columns:1fr 1fr}#cldn .pm{text-align:left;padding:11px 12px}',
+      '#cldn .pms{grid-template-columns:1fr 1fr}#cldn .pm{padding:11px 10px}',
       '#cldn .nav{padding:10px 0 max(6px,env(safe-area-inset-bottom))}#cldn .btn{padding:15px 18px}}',
       '@media (max-width:380px){#cldn .row{grid-template-columns:1fr}}',
       /* the page around it */
@@ -564,8 +564,11 @@
     UI.pm = {};
     opts.forEach(function (o) {
       var x = el('button', 'pm'); x.type = 'button';
-      add(x, el('b', null, o[1]), el('span', null, o[2]));
+      var mk = el('div', 'mark'); mk.setAttribute('aria-hidden', 'true');
+      if (o[0] === 'check') mk.textContent = '\u2709';
+      add(x, mk, el('b', null, o[1]), el('span', null, o[2]));
       x.onclick = function () { if (!x.disabled) pick(o[0]); };
+      x.mark = mk;
       UI.pm[o[0]] = x;
       add(pms, x);
     });
@@ -606,7 +609,21 @@
     var was = st.feeOn; st.feeOn = true; var f = fee(); st.feeOn = was;
     UI.feeTxt.textContent = 'Add ' + money(f) + (st.monthly ? ' a month' : '') + ' to cover processing fees, so 100% of my gift goes to Chabad';
   }
+  /* the payment companies' own marks (card brands, PayPal, Venmo), drawn by PayPal's script; text only if it can't load */
+  var marksDrawn = false;
+  function drawMarks() {
+    if (marksDrawn || DEMO && !CFG.PAYPAL_CLIENT_ID) return;
+    marksDrawn = true;
+    paypalSdk(false).then(function (pp) {
+      if (!pp || !pp.Marks) return;
+      [['stripe', pp.FUNDING.CARD], ['paypal', pp.FUNDING.PAYPAL], ['venmo', pp.FUNDING.VENMO]].forEach(function (x) {
+        var holder = UI.pm[x[0]].mark;
+        try { var mk = pp.Marks({ fundingSource: x[1] }); if (mk.isEligible()) mk.render(holder); else if (x[0] === 'venmo') holder.textContent = ''; } catch (e) {}
+      });
+    }, function () {});
+  }
   function enterPayment() {
+    drawMarks();
     var v = UI.pm.venmo, c = UI.pm.check;
     v.disabled = c.disabled = st.monthly;
     v.lastChild.textContent = st.monthly ? 'Venmo can\u2019t do monthly gifts. Choose one-time to use Venmo.' : 'Pay with the Venmo app (one-time gifts)';
@@ -801,8 +818,8 @@
     var ns = sub ? 'clPaypalSub' : 'clPaypal';
     if (window[ns]) return Promise.resolve(window[ns]);
     if (ppLoad[ns]) return ppLoad[ns];
-    var q = 'client-id=' + encodeURIComponent(CFG.PAYPAL_CLIENT_ID) + '&currency=USD&components=buttons,funding-eligibility' +
-      (sub ? '&vault=true&intent=subscription&disable-funding=paylater,card,venmo' : '&intent=capture&enable-funding=venmo&disable-funding=paylater,card');
+    var q = 'client-id=' + encodeURIComponent(CFG.PAYPAL_CLIENT_ID) + '&currency=USD&components=buttons,funding-eligibility,marks' +
+      (sub ? '&vault=true&intent=subscription&disable-funding=paylater,card,venmo' : '&intent=capture&enable-funding=venmo&disable-funding=paylater');
     ppLoad[ns] = loadScript('https://www.paypal.com/sdk/js?' + q, { 'data-namespace': ns }).then(function () { return window[ns]; });
     return ppLoad[ns];
   }
