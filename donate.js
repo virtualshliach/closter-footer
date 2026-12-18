@@ -45,6 +45,9 @@
     CHECK: { address: 'Chabad of Closter, 1 Ruckman Road, Closter, NJ 07624', zelle: 'rabbi@chabadcloster.org' },
     BG: 'https://w2.chabad.org/media/images/1398/psOG13987472.jpg',
     LOGO: 'https://w2.chabad.org/media/images/1183/SGle11834834.jpg',
+    /* card brand marks (open-source payment-icons package) */
+    CARD_ICONS: 'https://cdn.jsdelivr.net/npm/payment-icons@1.2.1/min/flat/',
+    BRANDS: { visa: 'visa', mastercard: 'mastercard', amex: 'amex', discover: 'discover', diners: 'diners', jcb: 'jcb', unionpay: 'unionpay' },
     STORE: 'cl-dn-'
   };
 
@@ -204,7 +207,8 @@
       '#cldn .nav{padding:10px 0 max(6px,env(safe-area-inset-bottom))}#cldn .btn{padding:15px 18px}}',
       '@media (max-width:380px){#cldn .row{grid-template-columns:1fr}}',
       /* the page around it */
-      'body.cldn-on .article-header{display:none!important}'
+      'body.cldn-on .article-header{display:none!important}',
+      '@media (max-width:820px){body.cldn-form [id^=gb-widget]{display:none!important}}'
     ].join('\n');
     var s = el('style');
     s.id = 'cldn-css';
@@ -366,6 +370,7 @@
     UI.prog.style.display = n === S.THANKS ? 'none' : '';
     UI.count.textContent = n < S.THANKS ? 'Step ' + n + ' of ' + LABELS.length + ' \u00b7 ' + LABELS[n - 1] : '';
     UI.main.className = 'main' + (n > 1 ? ' later' : '');
+    document.body.classList.toggle('cldn-form', n < S.THANKS);   /* phones: the WhatsApp button would cover Continue */
     var b = UI.steps[n].querySelector('.body'); if (b) b.scrollTop = 0;
     if (n === S.PAY) enterPayment();
     if (n === S.REVIEW) enterReview();
@@ -566,6 +571,7 @@
       var x = el('button', 'pm'); x.type = 'button';
       var mk = el('div', 'mark'); mk.setAttribute('aria-hidden', 'true');
       if (o[0] === 'check') mk.textContent = '\u2709';
+      if (o[0] === 'stripe') ['visa', 'mastercard', 'amex', 'discover'].forEach(function (b) { add(mk, brandImg(b, 30)); });
       add(x, mk, el('b', null, o[1]), el('span', null, o[2]));
       x.onclick = function () { if (!x.disabled) pick(o[0]); };
       x.mark = mk;
@@ -616,18 +622,24 @@
     marksDrawn = true;
     paypalSdk(false).then(function (pp) {
       if (!pp || !pp.Marks) return;
-      [['stripe', pp.FUNDING.CARD], ['paypal', pp.FUNDING.PAYPAL], ['venmo', pp.FUNDING.VENMO]].forEach(function (x) {
+      [['paypal', pp.FUNDING.PAYPAL], ['venmo', pp.FUNDING.VENMO]].forEach(function (x) {
         var holder = UI.pm[x[0]].mark;
         try { var mk = pp.Marks({ fundingSource: x[1] }); if (mk.isEligible()) mk.render(holder); else if (x[0] === 'venmo') holder.textContent = ''; } catch (e) {}
       });
     }, function () {});
   }
+  function brandImg(b, w) {
+    var i = el('img'); i.src = CFG.CARD_ICONS + CFG.BRANDS[b] + '.svg'; i.alt = ''; i.width = w || 30;
+    i.style.cssText = 'height:auto;margin:0 2px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.06)';
+    i.onerror = function () { if (i.parentNode) i.parentNode.removeChild(i); };
+    return i;
+  }
   function enterPayment() {
     drawMarks();
     var v = UI.pm.venmo, c = UI.pm.check;
     v.disabled = c.disabled = st.monthly;
-    v.lastChild.textContent = st.monthly ? 'Venmo can\u2019t do monthly gifts. Choose one-time to use Venmo.' : 'Pay with the Venmo app (one-time gifts)';
-    c.lastChild.textContent = st.monthly ? 'For one-time gifts' : 'Send it yourself; we\u2019ll record your pledge';
+    v.lastChild.textContent = st.monthly ? 'Not for monthly gifts' : 'One-time gifts';
+    c.lastChild.textContent = st.monthly ? 'Not for monthly gifts' : 'Send it yourself';
     if (st.monthly && (st.method === 'venmo' || st.method === 'check')) st.method = '';
     if (!st.method) pick('stripe');
     else if (st.method === 'stripe') mountStripe();
@@ -752,7 +764,10 @@
     var a = [st.line1, [st.city, st.state].filter(Boolean).join(', ') + ' ' + st.zip, st.country !== 'United States' ? st.country : ''].filter(function (x) { return x && x.trim(); }).join(', ');
     add(rv, rvSection('Your details', [(st.first + ' ' + st.last).trim(), st.email + (st.phone ? ' \u00b7 ' + st.phone : ''), a,
       st.optin ? 'Yes, send me news and updates' : '', st.note ? 'Note: ' + st.note : ''], S.YOU));
-    add(rv, rvSection('Payment', [methodText(), st.method === 'check' ? 'Checks: ' + CFG.CHECK.address + ' \u00b7 Zelle: ' + CFG.CHECK.zelle : ''], S.PAY));
+    var pay = rvSection('Payment', [methodText(), st.method === 'check' ? 'Checks: ' + CFG.CHECK.address + ' \u00b7 Zelle: ' + CFG.CHECK.zelle : ''], S.PAY);
+    var br = st.method === 'stripe' && st.token && st.token.brand;
+    if (br && CFG.BRANDS[br]) { var pl = pay.querySelector('p'); pl.style.display = 'flex'; pl.style.alignItems = 'center'; pl.insertBefore(brandImg(br, 34), pl.firstChild); }
+    add(rv, pay);
     var t = el('div', 'total'), tl = el('div');
     add(tl, document.createTextNode(st.method === 'check' ? 'Pledge' : st.monthly ? 'Monthly total' : 'Total today'));
     if (fee()) add(tl, el('small', null, money(st.amount) + ' gift + ' + money(fee()) + ' processing fees'));
