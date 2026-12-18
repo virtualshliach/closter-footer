@@ -101,7 +101,7 @@
     var c = [
       '#cldn{--gold:#ffb400;--gold2:#f2a900;--ink:#26221d;--mute:#6b6459;--line:#e7e1d6;--soft:#faf7f1;--ok:#1f7a4d;--bad:#b3261e;',
       'font-family:Muli,"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);position:relative;padding:48px 16px 64px;',
-      'background:#2b2620 center/cover no-repeat;box-sizing:border-box;width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}',
+      'background:#2b2620 center/cover no-repeat;box-sizing:border-box;width:100%;clear:both}',
       '#cldn *{box-sizing:border-box}',
       '#cldn:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(28,24,19,.55),rgba(28,24,19,.72))}',
       '#cldn .card{position:relative;max-width:1040px;margin:0 auto;background:#fff;border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.35);display:grid;grid-template-columns:38% 62%;overflow:hidden}',
@@ -272,9 +272,11 @@
     add(card, side, main);
     add(root, card);
     UI.root = root; UI.main = main;
-    host.insertBefore(root, host.firstChild);
-    var ph = host.querySelector('.co_body.article-body');
-    if (ph) ph.style.display = 'none';
+    /* full width: go up from the article to the first box as wide as the window, and put the form just before it */
+    var anchor = host, vw = document.documentElement.clientWidth || window.innerWidth;
+    while (anchor.parentElement && anchor.parentElement !== document.body && anchor.parentElement.getBoundingClientRect().width < vw - 2) anchor = anchor.parentElement;
+    anchor.parentNode.insertBefore(root, anchor);
+    host.style.display = 'none';
     go(1, true);
     if (CFG.API) api({ action: 'config' }).then(function (r) { st.cfg = r && r.ok ? r : null; }, function () {});
     resumeRedirect();
