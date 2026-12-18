@@ -10,7 +10,7 @@
   if (window.__closterFooter) return;
   window.__closterFooter = true;
 
-  var V = '2026-12-18a';
+  var V = '2026-12-18b';
 
   /* files loaded on every page of the site, for example 'site.js' */
   var EVERY = [];
@@ -23,7 +23,9 @@
   var PAGES = {
     /* '1234567': { file: 'project-name.js', draft: true } */
     /* new Donate page (hidden): step-by-step form, all payment methods */
-    '7766153': { file: 'donate.js', draft: true }
+    '7766153': { file: 'donate.js', draft: true },
+    /* Office - Online Gifts (hidden, password): daily Chabad Suite import files */
+    '7766240': { file: 'office.js', draft: true }
   };
 
   /* short addresses that show a page without its id, for example { '/donation': '1234567' } */
