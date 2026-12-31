@@ -10,7 +10,7 @@
   if (window.__closterFooter) return;
   window.__closterFooter = true;
 
-  var V = '2026-12-18b';
+  var V = '2026-12-31a';
 
   /* files loaded on every page of the site, for example 'site.js' */
   var EVERY = [];

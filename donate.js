@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 'donate 2026-12-18a';
+  var VERSION = 'donate 2026-12-31a';
   var AID = '7766153';
 
   var CFG = {
@@ -203,10 +203,28 @@
       '#cldn .row3{grid-template-columns:1fr 1fr}#cldn .row3>:first-child{grid-column:1/-1}',
       '#cldn .pms{grid-template-columns:1fr 1fr}#cldn .pm{padding:11px 10px}',
       '#cldn .nav{padding:10px 0 max(6px,env(safe-area-inset-bottom))}#cldn .btn{padding:15px 18px}}',
-      '@media (max-width:380px){#cldn .row{grid-template-columns:1fr}}',
+      /* phones: every step fits one screen. Long steps show one part at a time (see dedSub and paySub) */
+      '@media (max-width:820px){#cldn .demo{top:0;right:0;border-radius:0 0 0 10px;font-size:10px;padding:2px 8px}#cldn .lede{font-size:13px}#cldn .thanks .lede{font-size:15px;display:block!important}',
+      '#cldn .row3{grid-template-columns:1.7fr .8fr 1.1fr;gap:8px}#cldn .row3>:first-child{grid-column:auto}#cldn .row{gap:8px}',
+      '#cldn .dedpick>.box,#cldn .dedsub>.chips,#cldn .dedsub>.check{display:none!important}',
+      '#cldn .dedsub>.box{background:none;border:0;padding:0;margin:0}',
+      '#cldn .paypick>.stripe,#cldn .paypick>.note,#cldn .paysub>.pms,#cldn .paysub>.check{display:none!important}',
+      '#cldn .pm{padding:10px 8px}#cldn .pm span{display:none}#cldn .pm[disabled] span{display:block}#cldn .pm .mark span{display:inline}',
+      '#cldn textarea{min-height:0;height:62px;resize:none}#cldn .rv .long{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+      '#cldn .rv p{overflow-wrap:anywhere}#cldn .check{font-size:14px;margin-top:12px}',
+      /* shorter phones */
+      '#cldn.short .main{padding:12px 16px 8px}#cldn.short .lede{display:none}#cldn.short h2{font-size:19px}#cldn.short h3{font-size:17px;margin-bottom:8px}',
+      '#cldn.short .prog{margin:6px 0 6px}#cldn.short .count{margin-bottom:4px}#cldn.short .f{margin-top:7px}#cldn.short .f label{font-size:12px;margin-bottom:3px}',
+      '#cldn.short input[type=text],#cldn.short input[type=email],#cldn.short input[type=tel],#cldn.short select{padding:8px 12px}#cldn.short .other input{padding-left:32px!important}',
+      '#cldn.short textarea{height:44px;padding:8px 12px}#cldn.short .err{font-size:12px;margin-top:2px;line-height:1.25}#cldn.short .hint{margin-top:4px;font-size:12.5px}',
+      '#cldn.short .tog button{padding:8px 16px}#cldn.short .amts button{padding:11px 4px}#cldn.short .check{margin-top:10px;line-height:1.3}',
+      '#cldn.short .pm{padding:7px 8px}#cldn.short .secure{margin-top:6px;font-size:11px}#cldn.short .paypick>.secure{display:none}',
+      '#cldn.short .rv section{padding:6px 12px}#cldn.short .rv p{font-size:13.5px;line-height:1.35}#cldn.short .total{padding:8px 12px;font-size:16px}',
+      '#cldn.short .pp{margin-top:8px}#cldn.short .nav{padding-top:8px}#cldn.short .btn{padding:13px 16px}#cldn.short .thanks{padding:10px 0}}',
       /* the page around it */
       'body.cldn-on .article-header,body.cldn-on .page-tools-sidebar{display:none!important}',
-      '@media (max-width:820px){body.cldn-form [id^=gb-widget]{display:none!important}}'
+      '@media (max-width:820px){body.cldn-on .master-content-wrapper{display:none!important}body.cldn-on #co_body_container{padding-top:0!important}}',
+      'body.cldn-form [id^=gb-widget]{display:none!important}'
     ].join('\n');
     var s = el('style');
     s.id = 'cldn-css';
@@ -216,7 +234,7 @@
 
   /* steps */
   var S = { AMOUNT: 1, PURPOSE: 2, YOU: 3, ADDRESS: 4, PAY: 5, REVIEW: 6, THANKS: 7 };
-  var LABELS = ['Amount', 'Purpose', 'You', 'Address', 'Payment', 'Review'];
+  var LABELS = ['Amount', 'Purpose', 'Contact info', 'Address', 'Payment', 'Review'];
 
   /* ---------- state ---------- */
   var st = {
@@ -311,7 +329,7 @@
     var vh = window.innerHeight, top = UI.root.getBoundingClientRect().top + window.pageYOffset, h;
     if (phone()) {
       var left = vh - top;                     /* below the site header, if a whole step fits there */
-      if (left >= 560) { h = left; UI.align = false; } else { h = vh; UI.align = true; }
+      if (left >= 460) { h = left; UI.align = false; } else { h = vh; UI.align = true; }
     }
     else {
       var room = vh - top - 32;               /* the card below the site header, with nothing to scroll */
@@ -319,6 +337,12 @@
       else { h = Math.min(vh - 32, 860); UI.align = true; }   /* short window: the page moves the card into full view */
     }
     UI.root.style.setProperty('--h', Math.max(h, 420) + 'px');
+    UI.root.className = phone() && h < 640 ? 'short' : '';
+    if (UI.wasPhone && !phone()) {           /* turned sideways or widened: the one-page layout again */
+      UI.dedSub(false); UI.paySub(false);
+      if (st.step === S.PAY && (st.method === 'card' || st.method === 'bank')) mountStripe();
+    }
+    UI.wasPhone = phone();
   }
   /* bring the whole card into view (only when the window is too short to show it under the site header) */
   function align(smooth) {
@@ -370,8 +394,9 @@
     UI.prog.style.display = n === S.THANKS ? 'none' : '';
     UI.count.textContent = n < S.THANKS ? 'Step ' + n + ' of ' + LABELS.length + ' \u00b7 ' + LABELS[n - 1] : '';
     UI.main.className = 'main' + (n > 1 ? ' later' : '');
-    document.body.classList.toggle('cldn-form', n < S.THANKS);   /* phones: the WhatsApp button would cover Continue */
+    document.body.classList.toggle('cldn-form', n < S.THANKS);   /* the WhatsApp button would cover Continue */
     var b = UI.steps[n].querySelector('.body'); if (b) b.scrollTop = 0;
+    if (n === S.PURPOSE) UI.dedSub(false);
     if (n === S.PAY) enterPayment();
     if (n === S.REVIEW) enterReview();
     if (!quiet) {
@@ -388,7 +413,7 @@
   }
   function navRow(backTo, label, onNext) {
     var nav = el('div', 'nav');
-    if (backTo) { var b = el('button', 'back', '\u2190 Back'); b.type = 'button'; b.onclick = function () { if (!st.busy) go(backTo); }; add(nav, b); }
+    if (backTo) { var b = el('button', 'back', '\u2190 Back'); b.type = 'button'; b.onclick = function () { if (st.busy) return; if (typeof backTo === 'function') backTo(); else go(backTo); }; add(nav, b); }
     var n = el('button', 'btn', label); n.type = 'button'; n.onclick = onNext;
     add(nav, n);
     return { nav: nav, next: n };
@@ -496,7 +521,15 @@
     dedPick('honor');
     dc.onchange = function () { st.ded = dc.checked; dbox.style.display = dc.checked ? '' : 'none'; };
     add(b, dl, dbox);
-    add(s, navRow(S.AMOUNT, 'Continue', function () {
+    /* phones: the dedication gets its own screen */
+    var dedOpen = false;
+    UI.dedSub = function (on) {
+      dedOpen = on; b.className = 'body ' + (on ? 'dedsub' : 'dedpick'); b.scrollTop = 0;
+      b.querySelector('h3').textContent = on ? 'Your dedication' : 'What is your gift for?';
+    };
+    UI.dedSub(false);
+    add(s, navRow(function () { if (dedOpen) UI.dedSub(false); else go(S.AMOUNT); }, 'Continue', function () {
+      if (phone() && st.ded && !dedOpen) { UI.dedSub(true); return; }
       if (st.ded && !st.dedName.trim()) { nameF.className = 'f bad'; nameF.errEl.textContent = 'Please enter the name or dedication.'; nameF.input.focus(); return; }
       go(S.YOU);
     }).nav);
@@ -505,7 +538,7 @@
 
   /* ---- step 3: about you ---- */
   function stepYou() {
-    var s = mkStep('About you'), b = s.body;
+    var s = mkStep('Your contact info'), b = s.body;
     var F = {
       first: field('First name', 'text', 'first', { ac: 'given-name', max: 60 }),
       last: field('Last name', 'text', 'last', { ac: 'family-name', max: 60 }),
@@ -590,7 +623,7 @@
     });
     add(b, pms);
     UI.stripeBox = el('div', 'stripe'); UI.stripeBox.style.display = 'none';
-    UI.payNote = el('div');
+    UI.payNote = el('div', 'note');
     UI.payErr = el('p', 'err');
     add(b, UI.stripeBox, UI.payNote, UI.payErr);
     var fl = el('label', 'check'), fc = el('input'); fc.type = 'checkbox';
@@ -600,8 +633,16 @@
     UI.feeRow = fl;
     add(b, fl);
     add(b, add(el('p', 'secure'), el('span', null, '\uD83D\uDD12'), el('span', null, 'Processed securely by Stripe and PayPal. We never see your card or bank details.')));
-    var nr = navRow(S.ADDRESS, 'Review my gift', payNext);
+    var nr = navRow(function () { if (UI.payOpen) { UI.paySub(false); feeLabel(); } else go(S.ADDRESS); }, 'Review my gift', payNext);
     UI.payNext = nr.next;
+    /* phones: the card or bank details get their own screen */
+    UI.paySub = function (on) {
+      UI.payOpen = on; b.className = 'body ' + (on ? 'paysub' : 'paypick'); b.scrollTop = 0; UI.payErr.textContent = '';
+      b.querySelector('h3').textContent = !on ? 'How would you like to give?' : st.method === 'bank' ? 'Your bank account' : 'Your card';
+      if (!st.busy) nr.next.textContent = phone() && !on && (st.method === 'card' || st.method === 'bank') ? 'Continue' : 'Review my gift';
+      if (on) mountStripe();
+    };
+    UI.paySub(false);
     add(s, nr.nav);
     return s;
   }
@@ -612,7 +653,8 @@
     UI.payNote.innerHTML = '';
     var box = k === 'card' || k === 'bank';
     UI.stripeBox.style.display = box ? '' : 'none';
-    if (box) mountStripe();
+    if (box && !phone()) mountStripe();
+    UI.paySub(false);
     if (k === 'bank') add(UI.payNote, info('Bank account', 'Sign in to your bank to connect it, or enter your routing and account numbers. Bank gifts take 4-5 business days to clear; your receipt is emailed when it does.'));
     if (isWallet(k)) add(UI.payNote, info(METHODS.filter(function (m) { return m[0] === k; })[0][1], 'On the next screen, tap the ' + (k === 'applepay' ? 'Apple Pay' : 'Google Pay') + ' button to give.'));
     if (k === 'venmo') add(UI.payNote, info('Venmo', 'On the next screen, tap the Venmo button. Venmo opens on your phone, then brings you back here.'));
@@ -671,7 +713,8 @@
       if ((st.method === 'applepay' && !w.applePay) || (st.method === 'googlepay' && !w.googlePay)) pick('card');
     });
     if (!st.method) pick('card');
-    else if (st.method === 'card' || st.method === 'bank') mountStripe();
+    else if (!phone() && (st.method === 'card' || st.method === 'bank')) mountStripe();
+    UI.paySub(false);
     for (var x in UI.pm) UI.pm[x].className = 'pm' + (x === st.method ? ' on' : '');
     feeLabel();
   }
@@ -735,6 +778,7 @@
   function payNext() {
     if (!st.method) { UI.payErr.textContent = 'Please choose how you\u2019d like to give.'; return; }
     if (st.method !== 'card' && st.method !== 'bank') { go(S.REVIEW); return; }
+    if (phone() && !UI.payOpen) { UI.paySub(true); return; }
     if (DEMO && !(st.cfg && st.cfg.stripePk)) { st.token = st.method === 'bank' ? { id: 'demo', type: 'us_bank_account', last4: '6789', bank: 'Demo Bank' } : { id: 'demo', type: 'card', brand: 'visa', last4: '4242' }; go(S.REVIEW); return; }
     if (!elements || !payEl) { UI.payErr.textContent = 'The payment box hasn\u2019t loaded. Please wait a moment or choose another way to give.'; return; }
     busy(UI.payNext, true, 'Checking\u2026');
@@ -784,7 +828,7 @@
   function rvSection(title, lines, stepNo) {
     var sec = el('section'), d = el('div');
     add(d, el('h4', null, title));
-    lines.filter(Boolean).forEach(function (t) { add(d, el('p', null, t)); });
+    lines.filter(Boolean).forEach(function (t) { add(d, el('p', t.length > 60 ? 'long' : null, t)); });
     var e = el('button', 'link', 'Edit'); e.type = 'button';
     e.onclick = function () { if (!st.busy) go(stepNo); };
     add(sec, d, e);
