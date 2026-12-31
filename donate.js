@@ -204,7 +204,7 @@
       '#cldn .pms{grid-template-columns:1fr 1fr}#cldn .pm{padding:11px 10px}',
       '#cldn .nav{padding:10px 0 max(6px,env(safe-area-inset-bottom))}#cldn .btn{padding:15px 18px}}',
       /* phones: every step fits one screen. Long steps show one part at a time (see dedSub and paySub) */
-      '@media (max-width:820px){#cldn .demo{top:0;right:0;border-radius:0 0 0 10px;font-size:10px;padding:2px 8px}#cldn .lede{font-size:13px}#cldn .thanks .lede{font-size:15px;display:block!important}',
+      '@media (max-width:820px){#cldn .count{position:relative}#cldn .count .demo{top:-1px;right:0;font-size:9.5px;padding:1px 8px;letter-spacing:.04em}#cldn .lede{font-size:13px}#cldn .thanks .lede{font-size:15px;display:block!important}',
       '#cldn .row3{grid-template-columns:1.7fr .8fr 1.1fr;gap:8px}#cldn .row3>:first-child{grid-column:auto}#cldn .row{gap:8px}',
       '#cldn .dedpick>.box,#cldn .dedsub>.chips,#cldn .dedsub>.check{display:none!important}',
       '#cldn .dedsub>.box{background:none;border:0;padding:0;margin:0}',
@@ -223,7 +223,9 @@
       '#cldn .nav .pp{flex:1;margin:0;min-width:0}#cldn.short .rvbody>.secure{display:none}#cldn.short .nav{padding-top:8px}#cldn.short .btn{padding:13px 16px}#cldn.short .thanks{padding:10px 0}}',
       /* the page around it */
       'body.cldn-on .article-header,body.cldn-on .page-tools-sidebar{display:none!important}',
-      '@media (max-width:820px){body.cldn-on .master-content-wrapper{display:none!important}body.cldn-on #co_body_container{padding-top:0!important}}',
+      '@media (max-width:820px){body.cldn-on .master-content-wrapper{display:none!important}body.cldn-on #co_body_container{padding-top:0!important}',
+      /* the site's bet-hey mark: up beside the menu button, clear of the form */
+      'body.cldn-on .body_wrapper:before{top:-37px!important;right:64px!important;z-index:5}}',
       'body.cldn-form [id^=gb-widget]{display:none!important}'
     ].join('\n');
     var s = el('style');
@@ -295,7 +297,7 @@
     var side = el('div', 'side'); side.style.backgroundImage = 'url(' + CFG.BG + ')';
     add(side, el('p', null, 'Your gift spreads the light and joy of Judaism throughout our community.'));
     var main = el('div', 'main');
-    if (DEMO) add(root, el('div', 'demo', 'DEMO \u00b7 NOTHING IS CHARGED'));
+    if (DEMO) { UI.demo = el('span', 'demo', 'DEMO \u00b7 NOTHING IS CHARGED'); add(root, UI.demo); }
     add(main, el('h2', null, 'Please donate to Chabad today!'),
       el('p', 'lede', 'Your donation will allow us to continue spreading the light and joy of Judaism throughout our community. Thank you for partnering with us.'));
     var prog = el('ol', 'prog');
@@ -342,6 +344,7 @@
       UI.dedSub(false); UI.paySub(false);
       if (st.step === S.PAY && (st.method === 'card' || st.method === 'bank')) mountStripe();
     }
+    if (UI.demo && UI.wasPhone !== phone()) placeDemo();
     UI.wasPhone = phone();
   }
   /* bring the whole card into view (only when the window is too short to show it under the site header) */
@@ -393,6 +396,7 @@
     for (var j = 0; j < lis.length; j++) lis[j].className = j + 1 === n ? 'on' : j + 1 < n ? 'done' : '';
     UI.prog.style.display = n === S.THANKS ? 'none' : '';
     UI.count.textContent = n < S.THANKS ? 'Step ' + n + ' of ' + LABELS.length + ' \u00b7 ' + LABELS[n - 1] : '';
+    if (UI.demo) placeDemo();
     UI.main.className = 'main' + (n > 1 ? ' later' : '');
     document.body.classList.toggle('cldn-form', n < S.THANKS);   /* the WhatsApp button would cover Continue */
     var b = UI.steps[n].querySelector('.body'); if (b) b.scrollTop = 0;
@@ -404,6 +408,7 @@
       var h = UI.steps[n].querySelector('h3'); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) {} }
     }
   }
+  function placeDemo() { (phone() && st.step < S.THANKS ? UI.count : UI.root).appendChild(UI.demo); UI.demo.textContent = phone() ? 'DEMO \u00b7 NO CHARGE' : 'DEMO \u00b7 NOTHING IS CHARGED'; }
   function mkStep(title) {
     var s = el('div', 'step'), b = el('div', 'body');
     if (title) add(b, el('h3', null, title));
@@ -845,7 +850,7 @@
     add(rv, rvSection('Gift', [phone() ? what + ' \u00b7 ' + fundLabel(st.fund) : what, phone() ? '' : 'For: ' + fundLabel(st.fund),
       dedText() ? dedText() + (st.ded && st.dedMsg ? ' \u2014 \u201c' + st.dedMsg + '\u201d' : '') : ''], S.AMOUNT));
     var a = [st.line1, [st.city, st.state].filter(Boolean).join(', ') + ' ' + st.zip, st.country !== 'United States' ? st.country : ''].filter(function (x) { return x && x.trim(); }).join(', ');
-    add(rv, rvSection('Your details', [(st.first + ' ' + st.last).trim(), st.email + (st.phone ? ' \u00b7 ' + st.phone : ''), a,
+    add(rv, rvSection('Your details', [(st.first + ' ' + st.last).trim(), st.email + (st.phone ? ' \u00b7 ' + st.phone.replace(/-/g, '\u2011').replace(/ /g, '\u00a0') : ''), a,
       st.optin ? 'Yes, send me news and updates' : '', st.note ? 'Note: ' + st.note : ''], S.YOU));
     var pay = rvSection('Payment', [methodText(), st.method === 'bank' ? 'Bank gifts take 4-5 business days to clear.' : ''], S.PAY);
     var br = st.method === 'card' && st.token && st.token.brand;
