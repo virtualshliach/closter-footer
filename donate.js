@@ -219,7 +219,7 @@
       '#cldn.short textarea{height:44px;padding:8px 12px}#cldn.short .err{font-size:12px;margin-top:2px;line-height:1.25}#cldn.short .hint{margin-top:4px;font-size:12.5px}',
       '#cldn.short .tog button{padding:8px 16px}#cldn.short .amts button{padding:11px 4px}#cldn.short .check{margin-top:10px;line-height:1.3}',
       '#cldn.short .pm{padding:7px 8px}#cldn.short .secure{margin-top:6px;font-size:11px}#cldn.short .paypick>.secure{display:none}',
-      '#cldn.short .rv section{padding:6px 12px}#cldn.short .rv p{font-size:13.5px;line-height:1.35}#cldn.short .total{padding:8px 12px;font-size:16px}',
+      '#cldn.short .rvbody>h3{position:absolute;opacity:0;pointer-events:none}#cldn.short .rv section{padding:4px 12px}#cldn.short .rv p{font-size:13.5px;line-height:1.35}#cldn.short .total{padding:5px 12px;font-size:16px}',
       '#cldn .nav .pp{flex:1;margin:0;min-width:0}#cldn.short .rvbody>.secure{display:none}#cldn.short .nav{padding-top:8px}#cldn.short .btn{padding:13px 16px}#cldn.short .thanks{padding:10px 0}}',
       /* the page around it */
       'body.cldn-on .article-header,body.cldn-on .page-tools-sidebar{display:none!important}',
