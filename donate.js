@@ -320,7 +320,8 @@
     }
     /* full width: go up from the article to the first box as wide as the window, and put the form just before it */
     var anchor = host, vw = document.documentElement.clientWidth || window.innerWidth;
-    while (anchor.parentElement && anchor.parentElement !== document.body && anchor.parentElement.getBoundingClientRect().width < vw - 2) anchor = anchor.parentElement;
+    while (anchor.parentElement && anchor.parentElement !== document.body && (anchor.parentElement.getBoundingClientRect().width < vw - 2 ||
+      /flex|grid/.test(getComputedStyle(anchor.parentElement).display))) anchor = anchor.parentElement;   /* side by side boxes would squeeze it */
     anchor.parentNode.insertBefore(root, anchor);
     host.style.display = 'none';
     fit();
