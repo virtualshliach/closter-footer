@@ -225,7 +225,7 @@
       'body.cldn-on .article-header,body.cldn-on .page-tools-sidebar{display:none!important}',
       '@media (max-width:820px){body.cldn-on .master-content-wrapper{display:none!important}body.cldn-on #co_body_container{padding-top:0!important}',
       /* the site's bet-hey mark: up beside the menu button, clear of the form */
-      'body.cldn-on .body_wrapper:before{top:-37px!important;right:64px!important;z-index:5}}',
+      'body.cldn-on .body_wrapper:before{display:none!important}#cldn-bh{display:block!important}}',
       'body.cldn-form [id^=gb-widget]{display:none!important}'
     ].join('\n');
     var s = el('style');
@@ -311,6 +311,13 @@
     add(card, side, main);
     add(root, card);
     UI.root = root; UI.main = main;
+    var hd = document.getElementById('header');
+    if (hd) {
+      var bh = el('span', null, '\u05d1\u05f4\u05d4'); bh.id = 'cldn-bh'; bh.lang = 'he'; bh.dir = 'rtl';
+      bh.style.cssText = 'display:none;position:absolute;top:17px;right:64px;font-size:13px;line-height:18px;color:#26221d;z-index:5';
+      if (getComputedStyle(hd).position === 'static') hd.style.position = 'relative';
+      add(hd, bh);
+    }
     /* full width: go up from the article to the first box as wide as the window, and put the form just before it */
     var anchor = host, vw = document.documentElement.clientWidth || window.innerWidth;
     while (anchor.parentElement && anchor.parentElement !== document.body && anchor.parentElement.getBoundingClientRect().width < vw - 2) anchor = anchor.parentElement;
