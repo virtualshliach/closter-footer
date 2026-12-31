@@ -220,7 +220,7 @@
       '#cldn.short .tog button{padding:8px 16px}#cldn.short .amts button{padding:11px 4px}#cldn.short .check{margin-top:10px;line-height:1.3}',
       '#cldn.short .pm{padding:7px 8px}#cldn.short .secure{margin-top:6px;font-size:11px}#cldn.short .paypick>.secure{display:none}',
       '#cldn.short .rv section{padding:6px 12px}#cldn.short .rv p{font-size:13.5px;line-height:1.35}#cldn.short .total{padding:8px 12px;font-size:16px}',
-      '#cldn.short .pp{margin-top:8px}#cldn.short .nav{padding-top:8px}#cldn.short .btn{padding:13px 16px}#cldn.short .thanks{padding:10px 0}}',
+      '#cldn .nav .pp{flex:1;margin:0;min-width:0}#cldn.short .rvbody>.secure{display:none}#cldn.short .nav{padding-top:8px}#cldn.short .btn{padding:13px 16px}#cldn.short .thanks{padding:10px 0}}',
       /* the page around it */
       'body.cldn-on .article-header,body.cldn-on .page-tools-sidebar{display:none!important}',
       '@media (max-width:820px){body.cldn-on .master-content-wrapper{display:none!important}body.cldn-on #co_body_container{padding-top:0!important}}',
@@ -813,6 +813,7 @@
   /* ---- step 6: review ---- */
   function stepReview() {
     var s = mkStep('Review your gift'), b = s.body;
+    b.className = 'body rvbody';
     UI.rv = el('div', 'rv');
     UI.giveMsg = el('div');
     UI.giveArea = el('div', 'pp');
@@ -838,7 +839,10 @@
     st.attempt = st.attempt || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
     var rv = UI.rv; rv.innerHTML = '';
     UI.giveMsg.innerHTML = '';
-    add(rv, rvSection('Gift', [money(st.amount) + (st.monthly ? ' every month, starting today' : ' one-time gift'), 'For: ' + fundLabel(st.fund),
+    /* phones: the Give button sits at the bottom, next to Back, like Continue on the other steps */
+    if (phone()) add(UI.reviewNav, UI.giveArea); else UI.giveMsg.parentNode.insertBefore(UI.giveArea, UI.giveMsg.nextSibling);
+    var what = money(st.amount) + (st.monthly ? ' every month, starting today' : ' one-time gift');
+    add(rv, rvSection('Gift', [phone() ? what + ' \u00b7 ' + fundLabel(st.fund) : what, phone() ? '' : 'For: ' + fundLabel(st.fund),
       dedText() ? dedText() + (st.ded && st.dedMsg ? ' \u2014 \u201c' + st.dedMsg + '\u201d' : '') : ''], S.AMOUNT));
     var a = [st.line1, [st.city, st.state].filter(Boolean).join(', ') + ' ' + st.zip, st.country !== 'United States' ? st.country : ''].filter(function (x) { return x && x.trim(); }).join(', ');
     add(rv, rvSection('Your details', [(st.first + ' ' + st.last).trim(), st.email + (st.phone ? ' \u00b7 ' + st.phone : ''), a,
